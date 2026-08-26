@@ -66,6 +66,21 @@ class NotificationService {
   AndroidScheduleMode get _scheduleMode =>
       _exactAlarmsGranted ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
 
+  /// TEMP-DEBUG-ONLY: schedules a real notification a few seconds out
+  /// through the exact same `zonedSchedule` path gym/photo reminders use,
+  /// to verify delivery on-device without waiting for a real weekly slot.
+  Future<void> debugScheduleTestIn(Duration delay) async {
+    final scheduled = tz.TZDateTime.now(tz.local).add(delay);
+    await _plugin.zonedSchedule(
+      999999,
+      'FrameFlow test notification',
+      'If you see this, scheduled delivery works on this device.',
+      scheduled,
+      NotificationDetails(android: AndroidNotificationDetails(_gymChannel.id, _gymChannel.name)),
+      androidScheduleMode: _scheduleMode,
+    );
+  }
+
   Future<void> scheduleGymReminders(List<bool> weekdays, int minutesOfDay) async {
     for (var weekdayIndex = 0; weekdayIndex < 7; weekdayIndex++) {
       final id = NotificationIds.gymReminder(weekdayIndex);
