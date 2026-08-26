@@ -15,4 +15,10 @@ class NotificationIds {
   /// be scheduled at once now that Progress Photo Day is multi-select.
   static int photoReminder(int weekdayIndex) =>
       AppConstants.photoNotificationIdBase + weekdayIndex;
+
+  /// Single fixed ids for the app-open/resume catch-up notifications
+  /// (`AppLifecycleSyncTrigger`) — never scheduled, only ever `.show()`n
+  /// immediately, so one id each is enough (no per-weekday band needed).
+  static int get gymCatchUp => AppConstants.gymCatchUpNotificationId;
+  static int get photoCatchUp => AppConstants.photoCatchUpNotificationId;
 }

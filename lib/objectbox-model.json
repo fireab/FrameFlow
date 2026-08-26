@@ -89,7 +89,7 @@
     },
     {
       "id": "2:7668928007759075952",
-      "lastPropertyId": "16:8234359911778161582",
+      "lastPropertyId": "18:3933269202460554542",
       "name": "SettingsEntity",
       "properties": [
         {
@@ -167,6 +167,16 @@
           "id": "16:8234359911778161582",
           "name": "photoWeekdaysMask",
           "type": 6
+        },
+        {
+          "id": "17:7400029254364118310",
+          "name": "lastGymCatchUpAt",
+          "type": 10
+        },
+        {
+          "id": "18:3933269202460554542",
+          "name": "lastPhotoCatchUpAt",
+          "type": 10
         }
       ],
       "relations": []

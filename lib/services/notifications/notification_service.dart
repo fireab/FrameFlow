@@ -66,20 +66,24 @@ class NotificationService {
   AndroidScheduleMode get _scheduleMode =>
       _exactAlarmsGranted ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
 
-  /// TEMP-DEBUG-ONLY: schedules a real notification a few seconds out
-  /// through the exact same `zonedSchedule` path gym/photo reminders use,
-  /// to verify delivery on-device without waiting for a real weekly slot.
-  Future<void> debugScheduleTestIn(Duration delay) async {
-    final scheduled = tz.TZDateTime.now(tz.local).add(delay);
-    await _plugin.zonedSchedule(
-      999999,
-      'FrameFlow test notification',
-      'If you see this, scheduled delivery works on this device.',
-      scheduled,
-      NotificationDetails(android: AndroidNotificationDetails(_gymChannel.id, _gymChannel.name)),
-      androidScheduleMode: _scheduleMode,
-    );
-  }
+  /// Fired by `AppLifecycleSyncTrigger`'s catch-up check when today's gym
+  /// time has already passed but the scheduled background alarm never
+  /// actually surfaced a notification (observed OEM background-restriction
+  /// gap — see that class's doc comment). A plain `.show()`, not
+  /// `zonedSchedule` — this fires immediately, there's nothing to wait for.
+  Future<void> showImmediateGymReminder() => _plugin.show(
+        NotificationIds.gymCatchUp,
+        'Gym time',
+        "It's time to hit the gym.",
+        NotificationDetails(android: AndroidNotificationDetails(_gymChannel.id, _gymChannel.name)),
+      );
+
+  Future<void> showImmediatePhotoReminder() => _plugin.show(
+        NotificationIds.photoCatchUp,
+        'Photo time',
+        'Time for your progress photo.',
+        NotificationDetails(android: AndroidNotificationDetails(_photoChannel.id, _photoChannel.name)),
+      );
 
   Future<void> scheduleGymReminders(List<bool> weekdays, int minutesOfDay) async {
     for (var weekdayIndex = 0; weekdayIndex < 7; weekdayIndex++) {

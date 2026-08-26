@@ -31,5 +31,7 @@ class AppConstants {
   // [dynamicNotificationIdStart]).
   static const int gymNotificationIdBase = 1; // ids 1..7, one per weekday
   static const int photoNotificationIdBase = 2000; // ids 2000..2006, one per weekday
+  static const int gymCatchUpNotificationId = 1900;
+  static const int photoCatchUpNotificationId = 1901;
   static const int dynamicNotificationIdStart = 10000;
 }

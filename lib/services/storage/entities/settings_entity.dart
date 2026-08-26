@@ -48,6 +48,22 @@ class SettingsEntity {
   @Property(type: PropertyType.date)
   DateTime? lastBackupAt;
 
+  /// Device-local bookkeeping for the app-open/resume catch-up check
+  /// (`AppLifecycleSyncTrigger`) — some Android OEMs (observed on Samsung
+  /// OneUI) silently drop the scheduled-alarm broadcast that's supposed to
+  /// show gym/photo reminders even though the alarm itself fires exactly
+  /// on time. These track the last calendar day each reminder was
+  /// surfaced (by the real alarm OR this catch-up) so a reminder whose
+  /// time has already passed today gets shown immediately next time the
+  /// app is opened, without re-showing it every subsequent resume that
+  /// same day. Deliberately absent from `SettingsBackupItem` — this is
+  /// per-device state, not user configuration.
+  @Property(type: PropertyType.date)
+  DateTime? lastGymCatchUpAt;
+
+  @Property(type: PropertyType.date)
+  DateTime? lastPhotoCatchUpAt;
+
   SettingsEntity({
     this.id = 0,
     this.profileName = '',
@@ -64,6 +80,8 @@ class SettingsEntity {
     this.nextNotificationId = 10000,
     this.lastBackupMessageId,
     this.lastBackupAt,
+    this.lastGymCatchUpAt,
+    this.lastPhotoCatchUpAt,
   });
 
   List<bool> get gymWeekdays =>

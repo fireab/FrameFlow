@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../core/constants.dart';
+import '../services/notifications/notification_service.dart';
+import '../services/storage/repositories/settings_repository.dart';
 import '../services/sync/background_dispatcher.dart';
 import '../services/sync/connectivity_monitor.dart';
 import '../services/sync/sync_queue.dart';
@@ -32,6 +34,8 @@ Future<AppLifecycleSyncTrigger> bootstrap() async {
   final syncTrigger = AppLifecycleSyncTrigger(
     getIt<SyncQueue>(),
     getIt<ConnectivityMonitor>(),
+    getIt<NotificationService>(),
+    getIt<SettingsRepository>(),
   );
   syncTrigger.start();
   return syncTrigger;

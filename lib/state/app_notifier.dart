@@ -60,8 +60,6 @@ class AppNotifier extends Notifier<AppState> {
     final settings = _settingsRepository.getOrCreate();
     _applySettingsToDraft(settings);
     state = state.copyWith(screen: AppScreen.main);
-    // TEMP-DEBUG-ONLY: live delivery test, remove after confirming.
-    await _notificationService.debugScheduleTestIn(const Duration(seconds: 20));
     // The single idempotent resync point (per NotificationService's own
     // doc comment) was previously only invoked after onboarding or a
     // settings edit — never on a plain app relaunch. Re-run it here too,
