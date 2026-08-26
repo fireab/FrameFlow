@@ -56,8 +56,12 @@ List<bool> computeWeekActivity(List<WorkoutLogEntity> logs) {
   final days = logs.map((l) => DateTime(l.loggedAt.year, l.loggedAt.month, l.loggedAt.day)).toSet();
   final today = DateTime.now();
   final todayDate = DateTime(today.year, today.month, today.day);
+  // DateTime.weekday is 1=Monday..7=Sunday, so this lands on the Monday
+  // that starts the current calendar week, keeping index 0..6 aligned to
+  // the widget's fixed Mon..Sun labels regardless of which day it is today.
+  final mondayOfThisWeek = todayDate.subtract(Duration(days: todayDate.weekday - 1));
   return List.generate(7, (i) {
-    final day = todayDate.subtract(Duration(days: 6 - i));
+    final day = mondayOfThisWeek.add(Duration(days: i));
     return days.contains(day);
   });
 }

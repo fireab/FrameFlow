@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 
 class WeekActivityBars extends StatelessWidget {
-  final List<bool> activity; // length 7, oldest first
-  static const _labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  final List<bool> activity; // length 7, Monday first (this calendar week)
+  static const _labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   const WeekActivityBars({super.key, required this.activity});
 

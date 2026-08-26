@@ -25,11 +25,19 @@ class DayActivity {
 DayActivity computeDayActivity({
   required DateTime day, // normalized to midnight
   required DateTime today, // normalized to midnight
+  required DateTime trackingStartedAt, // normalized to midnight
   required bool gymScheduled,
   required bool photoScheduled,
   required bool hasWorkout,
   required bool hasPhoto,
 }) {
+  // Days before the app was ever tracking never had a real schedule in
+  // effect, so they're not "missed" — just ignored, even if a done event
+  // happens to fall on one (e.g. a restored backup with older history).
+  if (day.isBefore(trackingStartedAt)) {
+    return const DayActivity(gym: DayActivityLevel.none, photo: DayActivityLevel.none);
+  }
+
   DayActivityLevel levelFor(bool scheduled, bool done) {
     if (!scheduled) return DayActivityLevel.none;
     if (done) return DayActivityLevel.done;

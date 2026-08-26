@@ -64,6 +64,12 @@ class SettingsEntity {
   @Property(type: PropertyType.date)
   DateTime? lastPhotoCatchUpAt;
 
+  /// When onboarding finished — the Activity calendar uses this to skip
+  /// dates before the app was ever tracking, instead of showing them as
+  /// "missed" for a schedule the user hadn't configured yet.
+  @Property(type: PropertyType.date)
+  DateTime? trackingStartedAt;
+
   SettingsEntity({
     this.id = 0,
     this.profileName = '',
@@ -82,6 +88,7 @@ class SettingsEntity {
     this.lastBackupAt,
     this.lastGymCatchUpAt,
     this.lastPhotoCatchUpAt,
+    this.trackingStartedAt,
   });
 
   List<bool> get gymWeekdays =>

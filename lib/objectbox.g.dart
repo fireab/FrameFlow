@@ -124,7 +124,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 7668928007759075952),
     name: 'SettingsEntity',
-    lastPropertyId: const obx_int.IdUid(18, 3933269202460554542),
+    lastPropertyId: const obx_int.IdUid(19, 2854021760894925042),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -226,6 +226,12 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(18, 3933269202460554542),
         name: 'lastPhotoCatchUpAt',
+        type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(19, 2854021760894925042),
+        name: 'trackingStartedAt',
         type: 10,
         flags: 0,
       ),
@@ -469,7 +475,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       objectToFB: (SettingsEntity object, fb.Builder fbb) {
         final profileNameOffset = fbb.writeString(object.profileName);
         final lockRuleTypeOffset = fbb.writeString(object.lockRuleType);
-        fbb.startTable(19);
+        fbb.startTable(20);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, profileNameOffset);
         fbb.addInt64(2, object.gymWeekdaysMask);
@@ -487,6 +493,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(15, object.photoWeekdaysMask);
         fbb.addInt64(16, object.lastGymCatchUpAt?.millisecondsSinceEpoch);
         fbb.addInt64(17, object.lastPhotoCatchUpAt?.millisecondsSinceEpoch);
+        fbb.addInt64(18, object.trackingStartedAt?.millisecondsSinceEpoch);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -505,6 +512,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
         );
         final lastPhotoCatchUpAtValue = const fb.Int64Reader()
             .vTableGetNullable(buffer, rootOffset, 38);
+        final trackingStartedAtValue = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          40,
+        );
         final idParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -576,6 +588,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final lastPhotoCatchUpAtParam = lastPhotoCatchUpAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(lastPhotoCatchUpAtValue);
+        final trackingStartedAtParam = trackingStartedAtValue == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(trackingStartedAtValue);
         final object = SettingsEntity(
           id: idParam,
           profileName: profileNameParam,
@@ -595,6 +610,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           lastBackupAt: lastBackupAtParam,
           lastGymCatchUpAt: lastGymCatchUpAtParam,
           lastPhotoCatchUpAt: lastPhotoCatchUpAtParam,
+          trackingStartedAt: trackingStartedAtParam,
         );
 
         return object;
@@ -805,6 +821,11 @@ class SettingsEntity_ {
   /// See [SettingsEntity.lastPhotoCatchUpAt].
   static final lastPhotoCatchUpAt = obx.QueryDateProperty<SettingsEntity>(
     _entities[1].properties[16],
+  );
+
+  /// See [SettingsEntity.trackingStartedAt].
+  static final trackingStartedAt = obx.QueryDateProperty<SettingsEntity>(
+    _entities[1].properties[17],
   );
 }
 

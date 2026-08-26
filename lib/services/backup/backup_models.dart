@@ -48,6 +48,7 @@ class SettingsBackupItem {
   final int? lockRuleFixedDurationDays;
   final int? lockRuleFixedDayOfMonthPresetIndex;
   final int? lockRuleMilestoneThreshold;
+  final DateTime? trackingStartedAt;
 
   const SettingsBackupItem({
     required this.profileName,
@@ -60,6 +61,7 @@ class SettingsBackupItem {
     this.lockRuleFixedDurationDays,
     this.lockRuleFixedDayOfMonthPresetIndex,
     this.lockRuleMilestoneThreshold,
+    this.trackingStartedAt,
   });
 
   factory SettingsBackupItem.fromEntity(SettingsEntity e) => SettingsBackupItem(
@@ -73,6 +75,7 @@ class SettingsBackupItem {
         lockRuleFixedDurationDays: e.lockRuleFixedDurationDays,
         lockRuleFixedDayOfMonthPresetIndex: e.lockRuleFixedDayOfMonthPresetIndex,
         lockRuleMilestoneThreshold: e.lockRuleMilestoneThreshold,
+        trackingStartedAt: e.trackingStartedAt,
       );
 
   SettingsEntity toEntity() => SettingsEntity(
@@ -87,6 +90,7 @@ class SettingsBackupItem {
         lockRuleFixedDayOfMonthPresetIndex: lockRuleFixedDayOfMonthPresetIndex,
         lockRuleMilestoneThreshold: lockRuleMilestoneThreshold,
         isOnboarded: true,
+        trackingStartedAt: trackingStartedAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -100,6 +104,7 @@ class SettingsBackupItem {
         'lockRuleFixedDurationDays': lockRuleFixedDurationDays,
         'lockRuleFixedDayOfMonthPresetIndex': lockRuleFixedDayOfMonthPresetIndex,
         'lockRuleMilestoneThreshold': lockRuleMilestoneThreshold,
+        'trackingStartedAt': trackingStartedAt?.toIso8601String(),
       };
 
   factory SettingsBackupItem.fromJson(Map<String, dynamic> json) => SettingsBackupItem(
@@ -114,6 +119,9 @@ class SettingsBackupItem {
         lockRuleFixedDayOfMonthPresetIndex:
             json['lockRuleFixedDayOfMonthPresetIndex'] as int?,
         lockRuleMilestoneThreshold: json['lockRuleMilestoneThreshold'] as int?,
+        trackingStartedAt: json['trackingStartedAt'] != null
+            ? DateTime.parse(json['trackingStartedAt'] as String)
+            : null,
       );
 }
 

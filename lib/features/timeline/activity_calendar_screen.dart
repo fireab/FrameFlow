@@ -212,6 +212,24 @@ class _CalendarGrid extends StatelessWidget {
 
     final workoutDays = workoutLogs.map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day)).toSet();
     final photoDays = photos.map((p) => DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day)).toSet();
+    final unlockDays = photos
+        .where((p) => p.unlockDate != null)
+        .map((p) => DateTime(p.unlockDate!.year, p.unlockDate!.month, p.unlockDate!.day))
+        .toSet();
+
+    // The earliest of: when onboarding finished, the first logged workout,
+    // the first captured photo. Falling back to the earliest real activity
+    // (rather than just `settings.trackingStartedAt`) means existing users
+    // who onboarded before this field existed still see their real history
+    // instead of every past day being blanked out.
+    final activitySignals = <DateTime>[
+      if (settings.trackingStartedAt != null) settings.trackingStartedAt!,
+      ...workoutDays,
+      ...photoDays,
+    ];
+    final trackingStartedAt = activitySignals.isEmpty
+        ? today
+        : activitySignals.reduce((a, b) => a.isBefore(b) ? a : b);
 
     return Column(
       children: [
@@ -240,13 +258,14 @@ class _CalendarGrid extends StatelessWidget {
             final activity = computeDayActivity(
               day: day,
               today: today,
+              trackingStartedAt: trackingStartedAt,
               gymScheduled: settings.gymWeekdays[weekdayIndex],
               photoScheduled: settings.photoWeekdays[weekdayIndex],
               hasWorkout: workoutDays.contains(day),
               hasPhoto: photoDays.contains(day),
             );
 
-            return _DayCell(dayNumber: dayNumber, activity: activity, isToday: day == today);
+            return _DayCell(dayNumber: dayNumber, activity: activity, isToday: day == today, isUnlockDay: unlockDays.contains(day));
           },
         ),
       ],
@@ -254,12 +273,15 @@ class _CalendarGrid extends StatelessWidget {
   }
 }
 
+const Color _unlockAmber = Color(0xFFD97706);
+
 class _DayCell extends StatelessWidget {
   final int dayNumber;
   final DayActivity activity;
   final bool isToday;
+  final bool isUnlockDay;
 
-  const _DayCell({required this.dayNumber, required this.activity, required this.isToday});
+  const _DayCell({required this.dayNumber, required this.activity, required this.isToday, required this.isUnlockDay});
 
   @override
   Widget build(BuildContext context) {
@@ -267,6 +289,7 @@ class _DayCell extends StatelessWidget {
       margin: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
+        color: isUnlockDay ? _unlockAmber.withValues(alpha: 0.14) : null,
         border: isToday ? Border.all(color: AppColors.accent, width: 1.5) : null,
       ),
       child: Column(
@@ -290,7 +313,12 @@ class _DayCell extends StatelessWidget {
               _ActivityDot(level: activity.photo, color: AppColors.info),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
+          SizedBox(
+            height: 9,
+            child: isUnlockDay ? const Icon(Icons.lock_open_rounded, size: 9, color: _unlockAmber) : null,
+          ),
+          const SizedBox(height: 2),
         ],
       ),
     );
@@ -351,6 +379,16 @@ class _Legend extends StatelessWidget {
           Row(
             children: [
               Expanded(child: _LegendRow(level: DayActivityLevel.missed, color: AppColors.accent, label: 'Missed')),
+              const Expanded(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_open_rounded, size: 12, color: _unlockAmber),
+                    SizedBox(width: 8),
+                    Text('Photo unlocked', style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.ink)),
+                  ],
+                ),
+              ),
             ],
           ),
         ],

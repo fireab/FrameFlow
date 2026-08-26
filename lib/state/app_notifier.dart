@@ -344,7 +344,8 @@ class AppNotifier extends Notifier<AppState> {
     final settings = _settingsRepository.getOrCreate();
     settings
       ..profileName = state.profileName.isEmpty ? 'Alex' : state.profileName
-      ..isOnboarded = true;
+      ..isOnboarded = true
+      ..trackingStartedAt = DateTime.now();
     await _settingsRepository.save(settings);
     await _notificationService.rescheduleAllFromDb(settings: settings, allPhotos: const []);
     state = state.copyWith(screen: AppScreen.main, tab: MainTab.timeline);
