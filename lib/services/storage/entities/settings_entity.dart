@@ -1,0 +1,76 @@
+import 'package:objectbox/objectbox.dart';
+
+/// Singleton row — the box holds at most one [SettingsEntity], whatever
+/// id ObjectBox happens to assign it on first insert (see
+/// `SettingsRepository`, which never hardcodes an id: ObjectBox rejects
+/// an explicit non-zero id on a box's very first insert, since that id
+/// hasn't been claimed by its own auto-increment sequence yet). The bot
+/// token, chat id, and AES key are deliberately absent from this entity —
+/// those live only in `SecureKeyStore` per SRS FR-1.5.
+@Entity()
+class SettingsEntity {
+  @Id()
+  int id;
+
+  String profileName;
+
+  /// Bitmask over the 7 weekdays (bit 0 = Sunday .. bit 6 = Saturday,
+  /// matching the prototype's weekDays array order) — simpler and more
+  /// portable than a stored list for a fixed 7-day set.
+  int gymWeekdaysMask;
+  int gymTimeMinutesOfDay;
+
+  int photoWeekday; // 0 = Sunday .. 6 = Saturday
+  int photoTimeMinutesOfDay;
+
+  /// Caps how many progress photos [CaptureFlowService] will accept in a
+  /// single calendar day — not an SRS requirement, added on request to
+  /// stop accidental multi-capture bursts from diluting the timeline.
+  int maxPhotosPerDay;
+
+  /// 'fixedDuration' | 'fixedDate' | 'milestone'
+  String lockRuleType;
+  int? lockRuleFixedDurationDays;
+  int? lockRuleFixedDayOfMonthPresetIndex; // index into the 1st/15th/last-day presets
+  int? lockRuleMilestoneThreshold;
+
+  bool isOnboarded;
+
+  /// Atomic counter for unlock-alert notification ids, starting clear of
+  /// the fixed gym (1..7) / photo (2000) bands.
+  int nextNotificationId;
+
+  int? lastBackupMessageId;
+
+  @Property(type: PropertyType.date)
+  DateTime? lastBackupAt;
+
+  SettingsEntity({
+    this.id = 0,
+    this.profileName = '',
+    this.gymWeekdaysMask = 0,
+    this.gymTimeMinutesOfDay = 17 * 60,
+    this.photoWeekday = 0,
+    this.photoTimeMinutesOfDay = 8 * 60,
+    this.maxPhotosPerDay = 1,
+    this.lockRuleType = 'fixedDuration',
+    this.lockRuleFixedDurationDays = 30,
+    this.lockRuleFixedDayOfMonthPresetIndex = 0,
+    this.lockRuleMilestoneThreshold = 12,
+    this.isOnboarded = false,
+    this.nextNotificationId = 10000,
+    this.lastBackupMessageId,
+    this.lastBackupAt,
+  });
+
+  List<bool> get gymWeekdays =>
+      List.generate(7, (i) => (gymWeekdaysMask >> i) & 1 == 1);
+
+  void setGymWeekday(int index, bool value) {
+    if (value) {
+      gymWeekdaysMask |= (1 << index);
+    } else {
+      gymWeekdaysMask &= ~(1 << index);
+    }
+  }
+}

@@ -1,0 +1,457 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../app/service_locator.dart';
+import '../core/errors/app_exceptions.dart';
+import '../services/backup/backup_service.dart';
+import '../services/capture/capture_flow_service.dart';
+import '../services/crypto/crypto_service.dart';
+import '../services/crypto/secure_key_store.dart';
+import '../services/lock/unlock_rule_engine.dart';
+import '../services/notifications/notification_service.dart';
+import '../services/storage/entities/photo_entity.dart';
+import '../services/storage/entities/settings_entity.dart';
+import '../services/storage/repositories/photo_repository.dart';
+import '../services/storage/repositories/settings_repository.dart';
+import '../services/storage/repositories/workout_log_repository.dart';
+import '../services/telegram/telegram_api.dart';
+import 'app_state.dart';
+
+/// The direct analogue of the prototype's `Component` class: one root
+/// notifier owning every action method, mirroring its `setState`-with-
+/// partial-patches shape via `state = state.copyWith(...)`. Real service
+/// calls replace every one of the prototype's fake timers.
+class AppNotifier extends Notifier<AppState> {
+  Timer? _toastTimer;
+  Timer? _autoplayTimer;
+
+  SecureKeyStore get _keyStore => getIt<SecureKeyStore>();
+  CryptoService get _crypto => getIt<CryptoService>();
+  TelegramApi get _telegramApi => getIt<TelegramApi>();
+  SettingsRepository get _settingsRepository => getIt<SettingsRepository>();
+  PhotoRepository get _photoRepository => getIt<PhotoRepository>();
+  WorkoutLogRepository get _workoutLogRepository => getIt<WorkoutLogRepository>();
+  UnlockRuleEngine get _unlockRuleEngine => getIt<UnlockRuleEngine>();
+  NotificationService get _notificationService => getIt<NotificationService>();
+  BackupService get _backupService => getIt<BackupService>();
+  CaptureFlowService get _captureFlowService => getIt<CaptureFlowService>();
+
+  @override
+  AppState build() {
+    ref.onDispose(() {
+      _toastTimer?.cancel();
+      _autoplayTimer?.cancel();
+    });
+    // Notifier.build() must be synchronous; kick the real async bootstrap
+    // check off in a microtask rather than blocking construction.
+    Future(_bootstrap);
+    return const AppState();
+  }
+
+  Future<void> _bootstrap() async {
+    final onboarded = await _keyStore.hasCompletedByotHandshake();
+    if (!onboarded) {
+      state = state.copyWith(screen: AppScreen.onboarding, onboardingStep: OnboardingStep.welcome);
+      return;
+    }
+    final settings = _settingsRepository.getOrCreate();
+    _applySettingsToDraft(settings);
+    state = state.copyWith(screen: AppScreen.main);
+  }
+
+  void _applySettingsToDraft(SettingsEntity s) {
+    state = state.copyWith(
+      profileName: s.profileName,
+      gymWeekdays: s.gymWeekdays,
+      gymTimeMinutesOfDay: s.gymTimeMinutesOfDay,
+      photoWeekday: s.photoWeekday,
+      photoTimeMinutesOfDay: s.photoTimeMinutesOfDay,
+      maxPhotosPerDay: s.maxPhotosPerDay,
+      lockRuleType: s.lockRuleType,
+      lockRuleFixedDurationDays: s.lockRuleFixedDurationDays ?? 30,
+      lockRuleFixedDayOfMonthPresetIndex: s.lockRuleFixedDayOfMonthPresetIndex ?? 0,
+      lockRuleMilestoneThreshold: s.lockRuleMilestoneThreshold ?? 12,
+    );
+  }
+
+  // ---- Onboarding: navigation -------------------------------------------
+
+  void goWelcomeToConnect() => state = state.copyWith(onboardingStep: OnboardingStep.connect);
+  void goConnectBackToWelcome() => state = state.copyWith(onboardingStep: OnboardingStep.welcome);
+  void goRhythmBackToRecoveryCode() =>
+      state = state.copyWith(onboardingStep: OnboardingStep.recoveryCode);
+
+  // ---- Onboarding: token / connection ------------------------------------
+
+  void onTokenChange(String value) =>
+      state = state.copyWith(token: value, tokenStatus: TokenStatus.idle, tokenErrorMessage: null);
+
+  Future<void> testConnection() async {
+    final token = state.token.trim();
+    if (token.length < 10) {
+      state = state.copyWith(
+        tokenStatus: TokenStatus.error,
+        tokenErrorMessage: 'Token looks too short — check and try again.',
+      );
+      return;
+    }
+    state = state.copyWith(tokenStatus: TokenStatus.testing);
+    try {
+      await _telegramApi.getMe(token);
+      final chatId = await _telegramApi.discoverChatId(botToken: token);
+      final chat = await _telegramApi.getChat(botToken: token, chatId: chatId);
+      state = state.copyWith(
+        tokenStatus: TokenStatus.success,
+        discoveredChatId: chatId,
+        discoveredChannelName: chat.title ?? chat.type,
+      );
+    } on TelegramAuthException {
+      state = state.copyWith(
+        tokenStatus: TokenStatus.error,
+        tokenErrorMessage: 'That token was rejected by Telegram — double-check it.',
+      );
+    } on TelegramSetupTimeoutException {
+      state = state.copyWith(
+        tokenStatus: TokenStatus.error,
+        tokenErrorMessage: "Didn't see a message to the bot yet — send it anything and retry.",
+      );
+    } catch (e) {
+      state = state.copyWith(
+        tokenStatus: TokenStatus.error,
+        tokenErrorMessage: 'Could not reach Telegram — check your connection and retry.',
+      );
+    }
+  }
+
+  /// Checks the discovered chat for an existing pinned backup before
+  /// deciding whether onboarding continues into the restore path or the
+  /// normal fresh-key path.
+  Future<void> continueFromToken() async {
+    if (state.tokenStatus != TokenStatus.success) return;
+    final chatId = state.discoveredChatId;
+    if (chatId == null) return;
+
+    try {
+      final chat = await _telegramApi.getChat(botToken: state.token, chatId: chatId);
+      if (chat.pinnedMessage?.document != null) {
+        state = state.copyWith(onboardingStep: OnboardingStep.restorePrompt);
+        return;
+      }
+    } catch (_) {
+      // If the pinned-backup check itself fails, fall through to normal
+      // fresh-key onboarding rather than blocking setup entirely.
+    }
+    await _startFreshWithNewKey();
+  }
+
+  Future<void> _startFreshWithNewKey() async {
+    final chatId = state.discoveredChatId;
+    if (chatId == null) return;
+    await _keyStore.saveBotToken(state.token);
+    await _keyStore.saveChatId(chatId);
+    final key = await _crypto.generateKey();
+    await _keyStore.saveAesKey(key);
+    state = state.copyWith(
+      recoveryCode: base64Encode(key),
+      recoveryCodeAcknowledged: false,
+      onboardingStep: OnboardingStep.recoveryCode,
+    );
+  }
+
+  // ---- Onboarding: restore path -------------------------------------------
+
+  void onRestoreRecoveryCodeChange(String value) => state = state.copyWith(
+        restoreRecoveryCodeInput: value,
+        restoreErrorMessage: null,
+      );
+
+  Future<void> submitRestore() async {
+    final chatId = state.discoveredChatId;
+    if (chatId == null) return;
+    state = state.copyWith(restoreInProgress: true, restoreErrorMessage: null);
+    try {
+      await _backupService.restoreFromPinnedBackup(
+        botToken: state.token,
+        chatId: chatId,
+        recoveryCode: state.restoreRecoveryCodeInput,
+      );
+      final settings = _settingsRepository.getOrCreate();
+      _applySettingsToDraft(settings);
+      await _notificationService.rescheduleAllFromDb(
+        settings: settings,
+        allPhotos: _photoRepository.getAll(),
+      );
+      state = state.copyWith(screen: AppScreen.main, restoreInProgress: false);
+    } on WrongRecoveryCodeException {
+      state = state.copyWith(
+        restoreInProgress: false,
+        restoreErrorMessage: "That code didn't work — check it and try again.",
+      );
+    } catch (e) {
+      state = state.copyWith(
+        restoreInProgress: false,
+        restoreErrorMessage: 'Restore failed — check your connection and try again.',
+      );
+    }
+  }
+
+  Future<void> declineRestoreAndStartFresh() => _startFreshWithNewKey();
+
+  // ---- Onboarding: recovery code -------------------------------------------
+
+  void acknowledgeRecoveryCode() => state = state.copyWith(recoveryCodeAcknowledged: true);
+
+  void continueFromRecoveryCode() {
+    if (!state.recoveryCodeAcknowledged) return;
+    state = state.copyWith(onboardingStep: OnboardingStep.rhythm);
+  }
+
+  // ---- Onboarding: rhythm / shared schedule editors ------------------------
+
+  void toggleGymDay(int index) {
+    final updated = List<bool>.of(state.gymWeekdays);
+    updated[index] = !updated[index];
+    state = state.copyWith(gymWeekdays: updated);
+    _persistSettings();
+  }
+
+  void setGymTimeMinutesOfDay(int minutes) {
+    state = state.copyWith(gymTimeMinutesOfDay: minutes);
+    _persistSettings();
+  }
+
+  void setPhotoWeekday(int weekday) {
+    state = state.copyWith(photoWeekday: weekday);
+    _persistSettings();
+  }
+
+  void setPhotoTimeMinutesOfDay(int minutes) {
+    state = state.copyWith(photoTimeMinutesOfDay: minutes);
+    _persistSettings();
+  }
+
+  void incMaxPhotosPerDay() {
+    state = state.copyWith(maxPhotosPerDay: (state.maxPhotosPerDay + 1).clamp(1, 10));
+    _persistSettings();
+  }
+
+  void decMaxPhotosPerDay() {
+    state = state.copyWith(maxPhotosPerDay: (state.maxPhotosPerDay - 1).clamp(1, 10));
+    _persistSettings();
+  }
+
+  void setLockRuleType(LockRuleType type) {
+    state = state.copyWith(lockRuleType: type.snapshotValue);
+    _persistSettings();
+  }
+
+  void incLockDays() {
+    state = state.copyWith(lockRuleFixedDurationDays: (state.lockRuleFixedDurationDays + 1).clamp(1, 90));
+    _persistSettings();
+  }
+
+  void decLockDays() {
+    state = state.copyWith(lockRuleFixedDurationDays: (state.lockRuleFixedDurationDays - 1).clamp(1, 90));
+    _persistSettings();
+  }
+
+  void incMilestone() {
+    state = state.copyWith(
+        lockRuleMilestoneThreshold: (state.lockRuleMilestoneThreshold + 1).clamp(1, 50));
+    _persistSettings();
+  }
+
+  void decMilestone() {
+    state = state.copyWith(
+        lockRuleMilestoneThreshold: (state.lockRuleMilestoneThreshold - 1).clamp(1, 50));
+    _persistSettings();
+  }
+
+  void setLockDatePresetIndex(int index) {
+    state = state.copyWith(lockRuleFixedDayOfMonthPresetIndex: index);
+    _persistSettings();
+  }
+
+  Future<void> _persistSettings() async {
+    final settings = _settingsRepository.getOrCreate();
+    settings
+      ..profileName = state.profileName
+      ..gymWeekdaysMask = _maskFromList(state.gymWeekdays)
+      ..gymTimeMinutesOfDay = state.gymTimeMinutesOfDay
+      ..photoWeekday = state.photoWeekday
+      ..photoTimeMinutesOfDay = state.photoTimeMinutesOfDay
+      ..maxPhotosPerDay = state.maxPhotosPerDay
+      ..lockRuleType = state.lockRuleType
+      ..lockRuleFixedDurationDays = state.lockRuleFixedDurationDays
+      ..lockRuleFixedDayOfMonthPresetIndex = state.lockRuleFixedDayOfMonthPresetIndex
+      ..lockRuleMilestoneThreshold = state.lockRuleMilestoneThreshold;
+    await _settingsRepository.save(settings);
+    // Re-registering OS alarms on every single tap is comparatively
+    // expensive — debounce just this side effect, not the persistence
+    // above, which must stay immediate for correctness.
+    unawaited(_debouncedReschedule());
+  }
+
+  Timer? _rescheduleDebounce;
+  Future<void> _debouncedReschedule() async {
+    _rescheduleDebounce?.cancel();
+    final completer = Completer<void>();
+    _rescheduleDebounce = Timer(const Duration(milliseconds: 600), () async {
+      final settings = _settingsRepository.getOrCreate();
+      await _notificationService.rescheduleAllFromDb(
+        settings: settings,
+        allPhotos: _photoRepository.getAll(),
+      );
+      completer.complete();
+    });
+    return completer.future;
+  }
+
+  int _maskFromList(List<bool> days) {
+    var mask = 0;
+    for (var i = 0; i < days.length; i++) {
+      if (days[i]) mask |= (1 << i);
+    }
+    return mask;
+  }
+
+  Future<void> finishOnboarding() async {
+    final settings = _settingsRepository.getOrCreate();
+    settings
+      ..profileName = state.profileName.isEmpty ? 'Alex' : state.profileName
+      ..isOnboarded = true;
+    await _settingsRepository.save(settings);
+    await _notificationService.rescheduleAllFromDb(settings: settings, allPhotos: const []);
+    state = state.copyWith(screen: AppScreen.main, tab: MainTab.timeline);
+  }
+
+  // ---- Main shell ----------------------------------------------------------
+
+  void setTab(MainTab tab) => state = state.copyWith(tab: tab);
+  void setTimelineView(TimelineView view) => state = state.copyWith(timelineView: view);
+
+  // ---- Timeline: gallery -----------------------------------------------------
+
+  void photoTapLocked(PhotoEntity photo) {
+    final unlockDate = photo.unlockDate;
+    final days = unlockDate == null
+        ? null
+        : unlockDate.difference(DateTime.now()).inDays + 1;
+    final text = days == null
+        ? 'Unlocks after enough workouts are logged'
+        : 'Unlocks in $days day${days == 1 ? '' : 's'}';
+    state = state.copyWith(toast: text);
+    _toastTimer?.cancel();
+    _toastTimer = Timer(const Duration(seconds: 2), () {
+      state = state.copyWith(toast: null);
+    });
+  }
+
+  // ---- Timeline: compare -----------------------------------------------------
+
+  /// Picked directly from the day-selector sheet, which only ever offers
+  /// days on/before the current "after" day — this clamp is a defense-in-
+  /// depth backstop, not the primary enforcement of that invariant.
+  void setCompareBeforeIndex(int index) {
+    state = state.copyWith(compareBeforeIndex: index > state.compareAfterIndex ? state.compareAfterIndex : index);
+  }
+
+  /// Mirror of [setCompareBeforeIndex] — the sheet only offers days
+  /// on/after the current "before" day.
+  void setCompareAfterIndex(int index) {
+    state = state.copyWith(compareAfterIndex: index < state.compareBeforeIndex ? state.compareBeforeIndex : index);
+  }
+
+  void onSliderChange(double pct) => state = state.copyWith(sliderPct: pct);
+
+  // ---- Timeline: slideshow ----------------------------------------------------
+
+  void prevSlide(int unlockedCount) {
+    if (unlockedCount == 0) return;
+    state = state.copyWith(slideIndex: (state.slideIndex - 1 + unlockedCount) % unlockedCount);
+  }
+
+  void nextSlide(int unlockedCount) {
+    if (unlockedCount == 0) return;
+    state = state.copyWith(slideIndex: (state.slideIndex + 1) % unlockedCount);
+  }
+
+  void jumpToSlide(int index) => state = state.copyWith(slideIndex: index);
+
+  void toggleAutoplay(int unlockedCount) {
+    final next = !state.autoplay;
+    state = state.copyWith(autoplay: next);
+    _autoplayTimer?.cancel();
+    if (next) {
+      _autoplayTimer = Timer.periodic(const Duration(milliseconds: 1400), (_) {
+        nextSlide(unlockedCount);
+      });
+    }
+  }
+
+  // ---- Workout check-in --------------------------------------------------------
+
+  Future<void> logWorkout() async {
+    await _workoutLogRepository.logWorkout();
+    await _unlockRuleEngine.reevaluateMilestones();
+  }
+
+  // ---- Camera ------------------------------------------------------------------
+
+  Future<void> takePhoto(Uint8List rawBytes) async {
+    if (state.captureState != CaptureState.idle) return;
+    state = state.copyWith(captureState: CaptureState.busy);
+    try {
+      await _captureFlowService.captureAndQueue(rawBytes);
+      state = state.copyWith(captureState: CaptureState.done);
+    } on DailyPhotoLimitReachedException catch (e) {
+      state = state.copyWith(captureState: CaptureState.idle, toast: e.message);
+      _toastTimer?.cancel();
+      _toastTimer = Timer(const Duration(seconds: 2), () => state = state.copyWith(toast: null));
+    } catch (e) {
+      // Surface capture failures as a toast rather than leaving the UI
+      // stuck on the busy overlay indefinitely.
+      state = state.copyWith(captureState: CaptureState.idle, toast: 'Could not save that photo — try again.');
+      _toastTimer?.cancel();
+      _toastTimer = Timer(const Duration(seconds: 2), () => state = state.copyWith(toast: null));
+    }
+  }
+
+  void backToTimeline() =>
+      state = state.copyWith(captureState: CaptureState.idle, tab: MainTab.timeline, timelineView: TimelineView.gallery);
+
+  // ---- Settings: profile --------------------------------------------------------
+
+  void startEditName() => state = state.copyWith(profileEditing: true);
+
+  void onProfileNameChange(String value) => state = state.copyWith(profileName: value);
+
+  void stopEditName() {
+    state = state.copyWith(profileEditing: false);
+    _persistSettings();
+  }
+
+  // ---- Settings: accordion --------------------------------------------------------
+
+  void toggleGymExpand() => state = state.copyWith(
+      settingsExpanded: state.settingsExpanded == SettingsSection.gym ? SettingsSection.none : SettingsSection.gym);
+  void togglePhotoExpand() => state = state.copyWith(
+      settingsExpanded:
+          state.settingsExpanded == SettingsSection.photo ? SettingsSection.none : SettingsSection.photo);
+  void toggleLockExpand() => state = state.copyWith(
+      settingsExpanded:
+          state.settingsExpanded == SettingsSection.lock ? SettingsSection.none : SettingsSection.lock);
+
+  // ---- Settings: disconnect --------------------------------------------------------
+
+  void requestDisconnect() => state = state.copyWith(disconnectConfirming: true);
+  void cancelDisconnect() => state = state.copyWith(disconnectConfirming: false);
+
+  Future<void> confirmDisconnect() async {
+    await _keyStore.clearAll();
+    state = const AppState(screen: AppScreen.onboarding, onboardingStep: OnboardingStep.welcome);
+  }
+}

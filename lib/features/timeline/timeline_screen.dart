@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/segmented_control.dart';
+import '../../state/app_state.dart';
+import '../../state/providers.dart';
+import 'compare_view.dart';
+import 'gallery_view.dart';
+import 'milestone_ring.dart';
+import 'slideshow_view.dart';
+import 'timeline_view_model.dart';
+import 'week_activity_bars.dart';
+import 'workout_checkin_button.dart';
+
+class TimelineScreen extends ConsumerWidget {
+  const TimelineScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photosAsync = ref.watch(photosProvider);
+    final settingsAsync = ref.watch(settingsProvider);
+    final workoutLogsAsync = ref.watch(workoutLogsProvider);
+    final workoutCountAsync = ref.watch(workoutCountProvider);
+    final view = ref.watch(appNotifierProvider.select((s) => s.timelineView));
+    final notifier = ref.read(appNotifierProvider.notifier);
+
+    final photos = photosAsync.valueOrNull ?? const [];
+    final settings = settingsAsync.valueOrNull;
+    final workoutLogs = workoutLogsAsync.valueOrNull ?? const [];
+    final workoutCount = workoutCountAsync.valueOrNull ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Timeline', style: AppTextStyles.screenTitle),
+                    const SizedBox(height: 3),
+                    Text(photoCountText(photos), style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.inkFaint)),
+                  ],
+                ),
+              ),
+              const WorkoutCheckinButton(),
+            ],
+          ),
+        ),
+        Container(
+          margin: const EdgeInsets.fromLTRB(22, 14, 22, 6),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusXxl),
+            boxShadow: [BoxShadow(color: AppColors.ink.withValues(alpha: 0.08), blurRadius: 3, offset: const Offset(0, 1))],
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  MilestoneRing(workoutsLogged: workoutCount, goal: settings != null ? milestoneGoal(settings) : 12),
+                  const SizedBox(width: AppSpacing.screenGap),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _Stat(value: '${computeStreak(workoutLogs)}', label: 'day streak'),
+                        _Stat(value: '${photos.length}', label: 'photos'),
+                        _Stat(value: nextUnlockText(photos), label: 'next unlock'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.screenGap),
+              WeekActivityBars(activity: computeWeekActivity(workoutLogs)),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 2, 22, 0),
+          child: AppSegmentedControl(
+            labels: const ['Gallery', 'Compare', 'Slideshow'],
+            selectedIndex: TimelineView.values.indexOf(view),
+            onSelect: (i) => notifier.setTimelineView(TimelineView.values[i]),
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.hairline),
+        Expanded(
+          child: switch (view) {
+            TimelineView.gallery => GalleryView(photos: photos),
+            TimelineView.compare => SingleChildScrollView(child: CompareView(photos: photos)),
+            TimelineView.slideshow => SingleChildScrollView(child: SlideshowView(photos: photos)),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String value;
+  final String label;
+  const _Stat({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: AppTextStyles.statNumber),
+        const SizedBox(height: 2),
+        Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: AppColors.inkFaint)),
+      ],
+    );
+  }
+}

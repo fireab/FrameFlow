@@ -1,0 +1,35 @@
+/// App-wide constants tied to SRS constraints — keep these centralized so
+/// the 20MB Telegram ceiling and the 15MB compression target can never
+/// silently drift apart between the compressor and the upload path.
+class AppConstants {
+  AppConstants._();
+
+  static const String telegramApiBase = 'https://api.telegram.org';
+
+  /// Telegram's own hard limit for files fetched back via the standard Bot
+  /// API `getFile` endpoint (SRS 2.3.1). We must never let a photo exceed
+  /// this or it becomes unrecoverable after upload.
+  static const int telegramGetFileLimitBytes = 20 * 1024 * 1024;
+
+  /// Compression target (SRS FR-4.2) — kept safely below the Telegram
+  /// ceiling above.
+  static const int compressedImageLimitBytes = 15 * 1024 * 1024;
+
+  /// NFR 4.2: in-memory encrypt/decrypt of a 2-5MB image must stay under
+  /// this on modern ARM hardware.
+  static const Duration cryptoBudget = Duration(milliseconds: 100);
+
+  static const Duration backoffBase = Duration(seconds: 30);
+  static const double backoffFactor = 2.0;
+  static const Duration backoffCap = Duration(hours: 6);
+
+  static const String syncPeriodicTaskName = 'frameflow.sync.periodic';
+  static const String syncOneOffTaskNamePrefix = 'frameflow.sync.oneoff.';
+
+  // Fixed notification id bands so gym/photo reminders never collide with
+  // per-photo unlock alerts (which are allocated dynamically starting at
+  // [dynamicNotificationIdStart]).
+  static const int gymNotificationIdBase = 1; // ids 1..7, one per weekday
+  static const int photoNotificationId = 2000;
+  static const int dynamicNotificationIdStart = 10000;
+}

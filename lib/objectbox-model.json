@@ -1,0 +1,210 @@
+{
+  "_note1": "KEEP THIS FILE! Check it into a version control system (VCS) like git.",
+  "_note2": "ObjectBox manages crucial IDs for your object model. See docs for details.",
+  "_note3": "If you have VCS merge conflicts, you must resolve them according to ObjectBox docs.",
+  "entities": [
+    {
+      "id": "1:5788101531698656422",
+      "lastPropertyId": "15:2032558621067310701",
+      "name": "PhotoEntity",
+      "properties": [
+        {
+          "id": "1:1574526690236571138",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5131099783434743289",
+          "name": "localPath",
+          "type": 9
+        },
+        {
+          "id": "3:4358248948205925669",
+          "name": "remoteFileId",
+          "type": 9
+        },
+        {
+          "id": "4:1913374190902841442",
+          "name": "remoteFileUniqueId",
+          "type": 9
+        },
+        {
+          "id": "5:5910213617200610478",
+          "name": "remoteMessageId",
+          "type": 6
+        },
+        {
+          "id": "6:5886807835229498984",
+          "name": "capturedAt",
+          "type": 10
+        },
+        {
+          "id": "7:9028367954698456176",
+          "name": "unlockDate",
+          "type": 10
+        },
+        {
+          "id": "8:4501047063043909104",
+          "name": "isUploaded",
+          "type": 1
+        },
+        {
+          "id": "9:9179952794055832274",
+          "name": "uploadAttempts",
+          "type": 6
+        },
+        {
+          "id": "10:2537181936802452440",
+          "name": "nextAttemptAt",
+          "type": 10
+        },
+        {
+          "id": "11:7695757677800856329",
+          "name": "lastError",
+          "type": 9
+        },
+        {
+          "id": "12:1211949878167198043",
+          "name": "workoutCountAtCapture",
+          "type": 6
+        },
+        {
+          "id": "13:645623091325790328",
+          "name": "lockRuleTypeSnapshot",
+          "type": 9
+        },
+        {
+          "id": "14:8282113890532110281",
+          "name": "notificationId",
+          "type": 6
+        },
+        {
+          "id": "15:2032558621067310701",
+          "name": "milestoneThresholdSnapshot",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "2:7668928007759075952",
+      "lastPropertyId": "15:5416933363521561698",
+      "name": "SettingsEntity",
+      "properties": [
+        {
+          "id": "1:9098497840637095763",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:8697847199691042654",
+          "name": "profileName",
+          "type": 9
+        },
+        {
+          "id": "3:952035760739441736",
+          "name": "gymWeekdaysMask",
+          "type": 6
+        },
+        {
+          "id": "4:6162406360487351173",
+          "name": "gymTimeMinutesOfDay",
+          "type": 6
+        },
+        {
+          "id": "5:1059535739595841043",
+          "name": "photoWeekday",
+          "type": 6
+        },
+        {
+          "id": "6:7358203175675908113",
+          "name": "photoTimeMinutesOfDay",
+          "type": 6
+        },
+        {
+          "id": "7:1022776124942434038",
+          "name": "lockRuleType",
+          "type": 9
+        },
+        {
+          "id": "8:8007441244721965676",
+          "name": "lockRuleFixedDurationDays",
+          "type": 6
+        },
+        {
+          "id": "9:1022338089053060633",
+          "name": "lockRuleFixedDayOfMonthPresetIndex",
+          "type": 6
+        },
+        {
+          "id": "10:5711591981261857592",
+          "name": "lockRuleMilestoneThreshold",
+          "type": 6
+        },
+        {
+          "id": "11:8824316920087408678",
+          "name": "isOnboarded",
+          "type": 1
+        },
+        {
+          "id": "12:8849514022583022094",
+          "name": "nextNotificationId",
+          "type": 6
+        },
+        {
+          "id": "13:7087359292326043934",
+          "name": "lastBackupMessageId",
+          "type": 6
+        },
+        {
+          "id": "14:3882163399234262002",
+          "name": "lastBackupAt",
+          "type": 10
+        },
+        {
+          "id": "15:5416933363521561698",
+          "name": "maxPhotosPerDay",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "3:639340681081686154",
+      "lastPropertyId": "3:8331691634758480202",
+      "name": "WorkoutLogEntity",
+      "properties": [
+        {
+          "id": "1:2866983728396990459",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7609556349156333774",
+          "name": "loggedAt",
+          "type": 10
+        },
+        {
+          "id": "3:8331691634758480202",
+          "name": "source",
+          "type": 9
+        }
+      ],
+      "relations": []
+    }
+  ],
+  "lastEntityId": "3:639340681081686154",
+  "lastIndexId": "0:0",
+  "lastRelationId": "0:0",
+  "lastSequenceId": "0:0",
+  "modelVersion": 5,
+  "modelVersionParserMinimum": 5,
+  "retiredEntityUids": [],
+  "retiredIndexUids": [],
+  "retiredPropertyUids": [],
+  "retiredRelationUids": [],
+  "version": 1
+}

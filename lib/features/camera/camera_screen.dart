@@ -1,0 +1,179 @@
+import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../services/camera/capture_service.dart';
+import '../../state/app_state.dart';
+import '../../state/providers.dart';
+import 'capture_busy_overlay.dart';
+import 'capture_done_overlay.dart';
+
+class CameraScreen extends ConsumerStatefulWidget {
+  const CameraScreen({super.key});
+
+  @override
+  ConsumerState<CameraScreen> createState() => _CameraScreenState();
+}
+
+class _CameraScreenState extends ConsumerState<CameraScreen> {
+  final CaptureService _captureService = CaptureService();
+  Future<void>? _initFuture;
+  bool _switchingCamera = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initFuture = _captureService.initialize();
+  }
+
+  @override
+  void dispose() {
+    _captureService.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onShutterTap() async {
+    final notifier = ref.read(appNotifierProvider.notifier);
+    if (ref.read(appNotifierProvider).captureState != CaptureState.idle) return;
+    final bytes = await _captureService.capturePhoto();
+    await notifier.takePhoto(bytes);
+  }
+
+  Future<void> _onSwitchCameraTap() async {
+    if (_switchingCamera) return;
+    setState(() => _switchingCamera = true);
+    try {
+      await _captureService.switchCamera();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't switch cameras — try again.")),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _switchingCamera = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final captureState = ref.watch(appNotifierProvider.select((s) => s.captureState));
+    final notifier = ref.read(appNotifierProvider.notifier);
+
+    return Stack(
+      children: [
+        Column(
+          children: [
+            Expanded(
+              child: FutureBuilder<void>(
+                future: _initFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done || !_captureService.isInitialized) {
+                    return Container(
+                      color: AppColors.ink,
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'camera preview\n(device camera access)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: Colors.white70, height: 1.6),
+                      ),
+                    );
+                  }
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _CameraPreviewCover(controller: _captureService.controller),
+                      if (_captureService.hasMultipleLenses)
+                        Positioned(
+                          top: 16,
+                          right: 16,
+                          child: SafeArea(
+                            child: GestureDetector(
+                              onTap: _onSwitchCameraTap,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AppColors.ink.withValues(alpha: 0.45),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: _switchingCamera
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Icon(Icons.cameraswitch, color: Colors.white, size: 22),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 26),
+              color: AppColors.background,
+              alignment: Alignment.center,
+              child: Opacity(
+                opacity: captureState == CaptureState.idle ? 1 : 0.5,
+                child: GestureDetector(
+                  onTap: captureState == CaptureState.idle ? _onShutterTap : null,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 4)),
+                    alignment: Alignment.center,
+                    child: Container(width: 56, height: 56, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (captureState == CaptureState.busy) const Positioned.fill(child: CaptureBusyOverlay()),
+        if (captureState == CaptureState.done)
+          Positioned.fill(child: CaptureDoneOverlay(onBackToTimeline: notifier.backToTimeline)),
+      ],
+    );
+  }
+}
+
+/// `CameraPreview` on its own doesn't preserve the sensor's aspect ratio —
+/// stretched to fill whatever rect its parent gives it (which is exactly
+/// what the plain `CameraPreview(controller)` used here previously did,
+/// producing the distorted "wider/zoomed" look). This scales it uniformly
+/// to fill the available space instead, cropping any excess rather than
+/// stretching (matching how most camera apps fill a full-bleed preview).
+class _CameraPreviewCover extends StatelessWidget {
+  final CameraController controller;
+
+  const _CameraPreviewCover({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final previewSize = controller.value.previewSize;
+    if (previewSize == null) return CameraPreview(controller);
+
+    // The camera sensor always reports its size in landscape terms
+    // (width > height) regardless of the device's current orientation, so
+    // displaying it correctly here means swapping width/height first.
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final displaySize = isLandscape ? previewSize : Size(previewSize.height, previewSize.width);
+
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: displaySize.width,
+          height: displaySize.height,
+          child: CameraPreview(controller),
+        ),
+      ),
+    );
+  }
+}
