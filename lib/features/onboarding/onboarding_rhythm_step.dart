@@ -20,7 +20,10 @@ class OnboardingRhythmStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OnboardingStepHeader(title: 'Set your rhythm', onBack: notifier.goRhythmBackToRecoveryCode),
+        OnboardingStepHeader(
+          title: 'Set your rhythm',
+          onBack: notifier.goRhythmBackToRecoveryCode,
+        ),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
@@ -42,7 +45,10 @@ class OnboardingRhythmStep extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-          child: PrimaryButton(label: 'Finish setup', onPressed: notifier.finishOnboarding),
+          child: PrimaryButton(
+            label: 'Finish setup',
+            onPressed: notifier.finishOnboarding,
+          ),
         ),
       ],
     );

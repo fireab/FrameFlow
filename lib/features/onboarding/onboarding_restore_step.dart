@@ -15,12 +15,14 @@ class OnboardingRestoreStep extends ConsumerStatefulWidget {
   const OnboardingRestoreStep({super.key});
 
   @override
-  ConsumerState<OnboardingRestoreStep> createState() => _OnboardingRestoreStepState();
+  ConsumerState<OnboardingRestoreStep> createState() =>
+      _OnboardingRestoreStepState();
 }
 
 class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
-  late final TextEditingController _codeController =
-      TextEditingController(text: ref.read(appNotifierProvider).restoreRecoveryCodeInput);
+  late final TextEditingController _codeController = TextEditingController(
+    text: ref.read(appNotifierProvider).restoreRecoveryCodeInput,
+  );
 
   @override
   void dispose() {
@@ -44,14 +46,23 @@ class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
             children: [
               const Text(
                 'This chat already has a FrameFlow backup pinned. Enter the Recovery Code you saved during setup to restore your schedule and locked photos.',
-                style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.inkFaint, height: 1.55),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  color: AppColors.inkFaint,
+                  height: 1.55,
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
               TextField(
                 controller: _codeController,
                 onChanged: notifier.onRestoreRecoveryCodeChange,
                 maxLines: 2,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 13.5, color: AppColors.ink),
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 13.5,
+                  color: AppColors.ink,
+                ),
                 decoration: InputDecoration(
                   hintText: 'Paste your recovery code',
                   filled: true,
@@ -65,7 +76,14 @@ class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
               ),
               if (state.restoreErrorMessage != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(state.restoreErrorMessage!, style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.danger)),
+                Text(
+                  state.restoreErrorMessage!,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: AppColors.danger,
+                  ),
+                ),
               ],
             ],
           ),
@@ -76,11 +94,16 @@ class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
           child: Column(
             children: [
               if (state.restoreInProgress)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 15), child: LoadingSpinner())
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 15),
+                  child: LoadingSpinner(),
+                )
               else ...[
                 PrimaryButton(
                   label: 'Restore',
-                  onPressed: state.restoreRecoveryCodeInput.trim().isEmpty ? null : notifier.submitRestore,
+                  onPressed: state.restoreRecoveryCodeInput.trim().isEmpty
+                      ? null
+                      : notifier.submitRestore,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(

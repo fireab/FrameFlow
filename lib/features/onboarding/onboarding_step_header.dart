@@ -24,8 +24,15 @@ class OnboardingStepHeader extends StatelessWidget {
                 width: 28,
                 height: 28,
                 margin: const EdgeInsets.only(right: 14),
-                decoration: const BoxDecoration(color: AppColors.panel, shape: BoxShape.circle),
-                child: const Icon(Icons.arrow_back, size: 15, color: AppColors.ink),
+                decoration: const BoxDecoration(
+                  color: AppColors.panel,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_back,
+                  size: 15,
+                  color: AppColors.ink,
+                ),
               ),
             ),
           Text(title, style: AppTextStyles.stepTitle),
