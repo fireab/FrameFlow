@@ -60,6 +60,11 @@ class AppNotifier extends Notifier<AppState> {
     final settings = _settingsRepository.getOrCreate();
     _applySettingsToDraft(settings);
     state = state.copyWith(screen: AppScreen.main);
+    // Self-heal any milestone photo whose threshold was already met but
+    // never got persisted as unlocked (e.g. a restored backup taken
+    // before the milestone was reached) — cheap no-op once a photo is
+    // actually unlocked, since only still-locked rows are checked.
+    await _unlockRuleEngine.reevaluateMilestones();
     // The single idempotent resync point (per NotificationService's own
     // doc comment) was previously only invoked after onboarding or a
     // settings edit — never on a plain app relaunch. Re-run it here too,
@@ -188,6 +193,14 @@ class AppNotifier extends Notifier<AppState> {
         chatId: chatId,
         recoveryCode: state.restoreRecoveryCodeInput,
       );
+      // The restored backup can be stale relative to the restored workout
+      // log history — e.g. a milestone was met after the last backup ran,
+      // so the backed-up photo still shows as locked. The workout log
+      // count just restored is authoritative, so re-run the milestone
+      // check against it now rather than leaving that photo stuck locked
+      // until the next unrelated workout check-in (SRS FR-7 — once
+      // unlocked, a photo should never appear locked again).
+      await _unlockRuleEngine.reevaluateMilestones();
       final settings = _settingsRepository.getOrCreate();
       _applySettingsToDraft(settings);
       await _notificationService.rescheduleAllFromDb(

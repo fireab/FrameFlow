@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get_it/get_it.dart';
 
 import '../services/backup/backup_service.dart';
@@ -44,8 +46,15 @@ Future<void> setupServiceLocator() async {
     final engine = UnlockRuleEngine(getIt<PhotoRepository>(), getIt<WorkoutLogRepository>());
     // Milestone unlocks fire an immediate notification rather than a
     // scheduled one — wired here rather than baked into the engine so it
-    // has no direct dependency on the notification plugin.
-    engine.onMilestoneUnlocked = (photo) => getIt<NotificationService>().showImmediateUnlockAlert(photo);
+    // has no direct dependency on the notification plugin. Also triggers
+    // an immediate backup: without this, a milestone unlock only gets
+    // backed up whenever the next photo sync batch happens to run, so a
+    // reinstall+restore in between could pull a pinned backup that still
+    // shows the photo as locked (SRS FR-7 — once unlocked, always unlocked).
+    engine.onMilestoneUnlocked = (photo) {
+      getIt<NotificationService>().showImmediateUnlockAlert(photo);
+      unawaited(getIt<BackupService>().runBackupIfDue());
+    };
     return engine;
   });
 
