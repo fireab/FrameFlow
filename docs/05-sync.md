@@ -1,0 +1,101 @@
+# Sync
+
+How an encrypted photo gets from the device to the user's Telegram chat, and
+what happens if that fails.
+
+## Three independent triggers
+
+Android `workmanager` and iOS `BGTaskScheduler` have very different
+reliability profiles — iOS is opportunistic and can delay or skip execution
+for hours. So `SyncQueue.processPendingUploads()` (the actual worker) is
+called from three independent places rather than relying on any one of them:
+
+1. **A periodic `workmanager` task**, registered in `bootstrap.dart`, every
+   15 minutes, requires `NetworkType.connected`.
+2. **A live connectivity listener** —
+   `lib/app/app_lifecycle_sync_trigger.dart` subscribes to
+   `ConnectivityMonitor.onConnectivityChanged()` and calls
+   `processPendingUploads()` the moment the device comes back online.
+3. **App resume/launch** — the same `AppLifecycleSyncTrigger`, via
+   `WidgetsBindingObserver.didChangeAppLifecycleState`, plus once at
+   `start()` (app cold launch).
+
+The foreground triggers (2 and 3) are the real workhorses; the periodic task
+is a backstop for while the app isn't open.
+
+## Enqueueing a new photo
+
+`SyncQueue.enqueue(photoId)` (`lib/services/sync/sync_queue.dart`), called
+right after `CaptureFlowService` inserts the `PhotoEntity` row, does two
+things:
+
+1. Registers a constrained one-off `workmanager` task as a durability net,
+   in case the app process dies before step 2 finishes.
+2. Fires `processPendingUploads()` immediately (not awaited) — since capture
+   only happens while the app is in the foreground, there's no reason to
+   wait for a background trigger.
+
+## The upload batch
+
+`processPendingUploads()`:
+
+1. Reads all photos with `PhotoRepository.getPendingUploads()` (not yet
+   uploaded). Returns early if empty or if BYOT secrets aren't in secure
+   storage yet (not onboarded, or mid-disconnect).
+2. For each pending photo: reads the local `.bin`, calls
+   `TelegramApi.sendDocument()`.
+   - **On success**: stores `remoteFileId`/`remoteFileUniqueId`/`remoteMessageId`,
+     sets `isUploaded = true`, clears `lastError`/`nextAttemptAt`, **deletes
+     the local `.bin` file**, and sets `localPath = null` — all in the same
+     `PhotoRepository.update()` call, so there's never a moment where
+     neither `localPath` nor `remoteFileId` correctly points to where the
+     photo actually lives. See [`03-encryption.md`](03-encryption.md) for
+     why deleting the local copy here is safe (it was never plaintext, and
+     the delete only happens after the upload is durably confirmed).
+   - **On failure**: increments `uploadAttempts`, computes
+     `nextAttemptAt` via `ExponentialBackoff`, records `lastError`. The photo
+     stays in the pending set and will be retried by the next trigger.
+3. If **any** photo in the batch succeeded, calls
+   `onBatchHadSuccess` — wired to `BackupService.runBackupIfDue()` — once per
+   batch, not once per photo, to avoid re-pinning a backup on every item of
+   a multi-photo batch.
+
+## Retry policy: never gives up
+
+`lib/services/sync/backoff_policy.dart` — `ExponentialBackoff`:
+
+- Base delay: 30 seconds
+- Factor: ×2 per attempt
+- Cap: 6 hours
+- Jitter: ±20%, so many photos failing at once don't all retry in lockstep
+
+There's no dead-letter policy. A captured photo's local `.bin` + database row
+are the user's only pre-upload copy of that photo — silently giving up after
+N attempts would mean permanent data loss, so it retries forever at the
+capped interval instead.
+
+## The background isolate
+
+`lib/services/sync/background_dispatcher.dart`'s `callbackDispatcher()` is
+the `workmanager` entry point (both the periodic task and every per-photo
+one-off task resolve to the same work — there's nothing to branch on by task
+name). It runs in a **fresh isolate**, separate from the UI isolate, so none
+of the main isolate's singletons (the open ObjectBox `Store`, the `Dio`
+client, secure storage) are usable. Every dependency
+(`ObjectBoxStore.open()`, a fresh `TelegramApi`/`TelegramClient`, a fresh
+`SecureKeyStore`, a fresh `PhotoRepository`) is constructed from scratch for
+the task's duration and torn down (`store.close()`) before returning.
+Returning `false` from the task tells WorkManager to retry per its own
+policy — the isolate never crashes outright.
+
+## Known real-world limitation
+
+Confirmed during this project's development on a Samsung device: some OEMs
+(observed: Samsung's "Freecess" process-freezing) can prevent a scheduled
+background broadcast from actually surfacing its intended effect, even
+though AlarmManager/WorkManager itself fires exactly on schedule at the OS
+level (`libbinder.IPCThreadState: Sending oneway calls to frozen process` in
+logcat is the tell). This is why the foreground triggers exist as the real
+mechanism rather than trusting the periodic background task alone — the same
+category of issue that motivated the notification catch-up mechanism (see
+[`08-notifications.md`](08-notifications.md)).
