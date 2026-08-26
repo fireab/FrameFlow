@@ -25,7 +25,7 @@ class OnboardingWelcomeStep extends ConsumerWidget {
               children: [
                 Image.asset('assets/branding/logo_mark.png', height: 60),
                 const SizedBox(height: AppSpacing.lg2),
-                const Text('FrameFlow', style: AppTextStyles.onboardingTitle),
+                const Text('Frame Flow', style: AppTextStyles.onboardingTitle),
                 const SizedBox(height: AppSpacing.sm),
                 const Text(
                   'Visual progress tracking for your fitness journey',

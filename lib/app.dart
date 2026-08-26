@@ -15,7 +15,7 @@ class FrameFlowApp extends ConsumerWidget {
     final screen = ref.watch(appNotifierProvider.select((s) => s.screen));
 
     return MaterialApp(
-      title: 'FrameFlow',
+      title: 'Frame Flow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: switch (screen) {
