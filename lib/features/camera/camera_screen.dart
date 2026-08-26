@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../state/app_state.dart';
 import '../../state/providers.dart';
 import 'capture_busy_overlay.dart';
 import 'capture_done_overlay.dart';
+import 'capture_preview_overlay.dart';
 
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({super.key});
@@ -21,6 +24,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   final CaptureService _captureService = CaptureService();
   Future<void>? _initFuture;
   bool _switchingCamera = false;
+  Uint8List? _pendingBytes;
 
   @override
   void initState() {
@@ -36,6 +40,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   Future<void> _onShutterTap() async {
     if (ref.read(appNotifierProvider).captureState != CaptureState.idle) return;
+    if (_pendingBytes != null) return;
 
     final settings = ref.read(settingsProvider).valueOrNull;
     final photos = ref.read(photosProvider).valueOrNull;
@@ -49,9 +54,17 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       return;
     }
 
-    final notifier = ref.read(appNotifierProvider.notifier);
     final bytes = await _captureService.capturePhoto();
-    await notifier.takePhoto(bytes);
+    if (mounted) setState(() => _pendingBytes = bytes);
+  }
+
+  void _onDiscardTap() => setState(() => _pendingBytes = null);
+
+  Future<void> _onSaveTap() async {
+    final bytes = _pendingBytes;
+    if (bytes == null) return;
+    setState(() => _pendingBytes = null);
+    await ref.read(appNotifierProvider.notifier).takePhoto(bytes);
   }
 
   Future<void> _onSwitchCameraTap() async {
@@ -158,6 +171,10 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
             ),
           ],
         ),
+        if (_pendingBytes != null)
+          Positioned.fill(
+            child: CapturePreviewOverlay(bytes: _pendingBytes!, onDiscard: _onDiscardTap, onSave: _onSaveTap),
+          ),
         if (captureState == CaptureState.busy) const Positioned.fill(child: CaptureBusyOverlay()),
         if (captureState == CaptureState.done)
           Positioned.fill(child: CaptureDoneOverlay(onBackToTimeline: notifier.backToTimeline)),
