@@ -7,6 +7,7 @@ import '../../core/utils/schedule_summary.dart';
 import '../../core/widgets/chip_selector.dart';
 import '../../core/widgets/stepper_row.dart';
 import '../../core/widgets/time_picker_row.dart';
+import '../../state/app_notifier.dart';
 import '../../state/providers.dart';
 
 class PhotoScheduleEditor extends ConsumerWidget {
@@ -20,12 +21,19 @@ class PhotoScheduleEditor extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('PROGRESS PHOTO DAY', style: AppTextStyles.label),
+        Text('PROGRESS PHOTO DAYS (UP TO ${AppNotifier.maxPhotoWeekdays})', style: AppTextStyles.label),
         const SizedBox(height: AppSpacing.lg),
         ChipRow(
           labels: weekdayLabels,
-          isSelected: (i) => state.photoWeekday == i,
-          onSelect: notifier.setPhotoWeekday,
+          isSelected: (i) => state.photoWeekdays[i],
+          onSelect: (i) {
+            final ok = notifier.togglePhotoWeekday(i);
+            if (!ok) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('You can pick up to ${AppNotifier.maxPhotoWeekdays} photo days.')),
+              );
+            }
+          },
         ),
         const SizedBox(height: AppSpacing.lg2),
         const Text('PHOTO TIME', style: AppTextStyles.label),

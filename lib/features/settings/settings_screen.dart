@@ -42,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ExpandableSettingRow(
             title: 'Photo schedule',
-            summary: photoSummary(state.photoWeekday, state.photoTimeMinutesOfDay),
+            summary: photoSummary(state.photoWeekdays, state.photoTimeMinutesOfDay),
             expanded: state.settingsExpanded == SettingsSection.photo,
             onTap: notifier.togglePhotoExpand,
             child: const PhotoScheduleEditor(),

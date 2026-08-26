@@ -30,6 +30,6 @@ class AppConstants {
   // per-photo unlock alerts (which are allocated dynamically starting at
   // [dynamicNotificationIdStart]).
   static const int gymNotificationIdBase = 1; // ids 1..7, one per weekday
-  static const int photoNotificationId = 2000;
+  static const int photoNotificationIdBase = 2000; // ids 2000..2006, one per weekday
   static const int dynamicNotificationIdStart = 10000;
 }

@@ -84,15 +84,22 @@ class NotificationService {
     }
   }
 
-  Future<void> schedulePhotoReminder(int weekdayIndex, int minutesOfDay) async {
-    await _scheduleWeekly(
-      id: NotificationIds.photoReminder,
-      weekdayIndex: weekdayIndex,
-      minutesOfDay: minutesOfDay,
-      channel: _photoChannel,
-      title: 'Photo time',
-      body: 'Time for your weekly progress photo.',
-    );
+  Future<void> schedulePhotoReminders(List<bool> weekdays, int minutesOfDay) async {
+    for (var weekdayIndex = 0; weekdayIndex < 7; weekdayIndex++) {
+      final id = NotificationIds.photoReminder(weekdayIndex);
+      if (!weekdays[weekdayIndex]) {
+        await _plugin.cancel(id);
+        continue;
+      }
+      await _scheduleWeekly(
+        id: id,
+        weekdayIndex: weekdayIndex,
+        minutesOfDay: minutesOfDay,
+        channel: _photoChannel,
+        title: 'Photo time',
+        body: 'Time for your progress photo.',
+      );
+    }
   }
 
   /// Fixed-duration/fixed-date photos only — milestone photos have no
@@ -145,7 +152,7 @@ class NotificationService {
     required List<PhotoEntity> allPhotos,
   }) async {
     await scheduleGymReminders(settings.gymWeekdays, settings.gymTimeMinutesOfDay);
-    await schedulePhotoReminder(settings.photoWeekday, settings.photoTimeMinutesOfDay);
+    await schedulePhotoReminders(settings.photoWeekdays, settings.photoTimeMinutesOfDay);
 
     for (final photo in allPhotos) {
       final isScheduledType = photo.lockRuleTypeSnapshot !=

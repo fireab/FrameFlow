@@ -11,5 +11,8 @@ class NotificationIds {
   static int gymReminder(int weekdayIndex) =>
       AppConstants.gymNotificationIdBase + weekdayIndex;
 
-  static int get photoReminder => AppConstants.photoNotificationId;
+  /// One id per weekday, mirroring [gymReminder] — up to 3 of these can
+  /// be scheduled at once now that Progress Photo Day is multi-select.
+  static int photoReminder(int weekdayIndex) =>
+      AppConstants.photoNotificationIdBase + weekdayIndex;
 }

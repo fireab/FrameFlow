@@ -35,13 +35,24 @@ class ExpandableSettingRow extends StatelessWidget {
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.hairline))),
             child: Row(
               children: [
-                Expanded(child: Text(title, style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.ink))),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
+                Expanded(
+                  flex: 3,
+                  child: Text(title, style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.ink)),
+                ),
+                Expanded(
+                  flex: 4,
+                  // Collapsed: a compact single-line preview, truncated
+                  // with an ellipsis if it doesn't fit. Expanded: the full
+                  // text, wrapping onto as many lines as it needs — a
+                  // day list like "Sun/Mon/Tue/Wed/Thu" was getting cut
+                  // off here even after opening the section, since this
+                  // header row doesn't otherwise change when expanded.
                   child: Text(
                     summary,
                     textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
+                    overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                    maxLines: expanded ? null : 1,
+                    softWrap: expanded,
                     style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: AppColors.inkFaint),
                   ),
                 ),

@@ -22,8 +22,13 @@ String gymSummary(List<bool> gymWeekdays, int gymTimeMinutesOfDay) {
   return '$daysText · ${minutesToLabel(gymTimeMinutesOfDay)}';
 }
 
-String photoSummary(int photoWeekday, int photoTimeMinutesOfDay) {
-  return 'Every ${weekdayLabels[photoWeekday]} · ${minutesToLabel(photoTimeMinutesOfDay)}';
+String photoSummary(List<bool> photoWeekdays, int photoTimeMinutesOfDay) {
+  final days = [
+    for (var i = 0; i < photoWeekdays.length; i++)
+      if (photoWeekdays[i]) weekdayLabels[i],
+  ];
+  final daysText = days.isEmpty ? 'None set' : days.join('/');
+  return '$daysText · ${minutesToLabel(photoTimeMinutesOfDay)}';
 }
 
 String lockSummary({

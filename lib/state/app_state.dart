@@ -44,7 +44,7 @@ class AppState {
 
   final List<bool> gymWeekdays; // length 7, 0=Sunday..6=Saturday
   final int gymTimeMinutesOfDay;
-  final int photoWeekday;
+  final List<bool> photoWeekdays; // length 7, up to 3 selected (enforced in AppNotifier)
   final int photoTimeMinutesOfDay;
   final int maxPhotosPerDay;
   final String lockRuleType; // 'fixedDuration' | 'fixedDate' | 'milestone'
@@ -89,7 +89,7 @@ class AppState {
     this.profileEditing = false,
     this.gymWeekdays = const [false, true, false, true, false, true, false],
     this.gymTimeMinutesOfDay = 17 * 60,
-    this.photoWeekday = 0,
+    this.photoWeekdays = const [true, false, false, false, false, false, false],
     this.photoTimeMinutesOfDay = 8 * 60,
     this.maxPhotosPerDay = 1,
     this.lockRuleType = 'fixedDuration',
@@ -127,7 +127,7 @@ class AppState {
     bool? profileEditing,
     List<bool>? gymWeekdays,
     int? gymTimeMinutesOfDay,
-    int? photoWeekday,
+    List<bool>? photoWeekdays,
     int? photoTimeMinutesOfDay,
     int? maxPhotosPerDay,
     String? lockRuleType,
@@ -171,7 +171,7 @@ class AppState {
       profileEditing: profileEditing ?? this.profileEditing,
       gymWeekdays: gymWeekdays ?? this.gymWeekdays,
       gymTimeMinutesOfDay: gymTimeMinutesOfDay ?? this.gymTimeMinutesOfDay,
-      photoWeekday: photoWeekday ?? this.photoWeekday,
+      photoWeekdays: photoWeekdays ?? this.photoWeekdays,
       photoTimeMinutesOfDay: photoTimeMinutesOfDay ?? this.photoTimeMinutesOfDay,
       maxPhotosPerDay: maxPhotosPerDay ?? this.maxPhotosPerDay,
       lockRuleType: lockRuleType ?? this.lockRuleType,

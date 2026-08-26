@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/capture_availability.dart';
 import '../../services/camera/capture_service.dart';
 import '../../state/app_state.dart';
 import '../../state/providers.dart';
@@ -34,8 +35,21 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   }
 
   Future<void> _onShutterTap() async {
-    final notifier = ref.read(appNotifierProvider.notifier);
     if (ref.read(appNotifierProvider).captureState != CaptureState.idle) return;
+
+    final settings = ref.read(settingsProvider).valueOrNull;
+    final photos = ref.read(photosProvider).valueOrNull;
+    if (settings == null || photos == null) return; // still loading — ignore the tap rather than guess
+
+    final availability = checkCaptureAvailability(settings: settings, allPhotos: photos);
+    if (!availability.canCapture) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(availability.blockedReason!)),
+      );
+      return;
+    }
+
+    final notifier = ref.read(appNotifierProvider.notifier);
     final bytes = await _captureService.capturePhoto();
     await notifier.takePhoto(bytes);
   }
@@ -60,6 +74,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   Widget build(BuildContext context) {
     final captureState = ref.watch(appNotifierProvider.select((s) => s.captureState));
     final notifier = ref.read(appNotifierProvider.notifier);
+    final settingsAsync = ref.watch(settingsProvider);
+    final photosAsync = ref.watch(photosProvider);
+    final availability = (settingsAsync.valueOrNull == null || photosAsync.valueOrNull == null)
+        ? null
+        : checkCaptureAvailability(settings: settingsAsync.valueOrNull!, allPhotos: photosAsync.valueOrNull!);
+    final shutterDimmed = captureState != CaptureState.idle || availability?.canCapture == false;
 
     return Stack(
       children: [
@@ -120,9 +140,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               color: AppColors.background,
               alignment: Alignment.center,
               child: Opacity(
-                opacity: captureState == CaptureState.idle ? 1 : 0.5,
+                opacity: shutterDimmed ? 0.5 : 1,
                 child: GestureDetector(
-                  onTap: captureState == CaptureState.idle ? _onShutterTap : null,
+                  // Always tappable, even while dimmed — `_onShutterTap`
+                  // shows a message explaining why when blocked, rather
+                  // than the tap just silently doing nothing.
+                  onTap: _onShutterTap,
                   child: Container(
                     width: 72,
                     height: 72,

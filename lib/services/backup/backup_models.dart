@@ -41,7 +41,7 @@ class SettingsBackupItem {
   final String profileName;
   final int gymWeekdaysMask;
   final int gymTimeMinutesOfDay;
-  final int photoWeekday;
+  final int photoWeekdaysMask;
   final int photoTimeMinutesOfDay;
   final int maxPhotosPerDay;
   final String lockRuleType;
@@ -53,7 +53,7 @@ class SettingsBackupItem {
     required this.profileName,
     required this.gymWeekdaysMask,
     required this.gymTimeMinutesOfDay,
-    required this.photoWeekday,
+    required this.photoWeekdaysMask,
     required this.photoTimeMinutesOfDay,
     required this.maxPhotosPerDay,
     required this.lockRuleType,
@@ -66,7 +66,7 @@ class SettingsBackupItem {
         profileName: e.profileName,
         gymWeekdaysMask: e.gymWeekdaysMask,
         gymTimeMinutesOfDay: e.gymTimeMinutesOfDay,
-        photoWeekday: e.photoWeekday,
+        photoWeekdaysMask: e.photoWeekdaysMask,
         photoTimeMinutesOfDay: e.photoTimeMinutesOfDay,
         maxPhotosPerDay: e.maxPhotosPerDay,
         lockRuleType: e.lockRuleType,
@@ -79,7 +79,7 @@ class SettingsBackupItem {
         profileName: profileName,
         gymWeekdaysMask: gymWeekdaysMask,
         gymTimeMinutesOfDay: gymTimeMinutesOfDay,
-        photoWeekday: photoWeekday,
+        photoWeekdaysMask: photoWeekdaysMask,
         photoTimeMinutesOfDay: photoTimeMinutesOfDay,
         maxPhotosPerDay: maxPhotosPerDay,
         lockRuleType: lockRuleType,
@@ -93,7 +93,7 @@ class SettingsBackupItem {
         'profileName': profileName,
         'gymWeekdaysMask': gymWeekdaysMask,
         'gymTimeMinutesOfDay': gymTimeMinutesOfDay,
-        'photoWeekday': photoWeekday,
+        'photoWeekdaysMask': photoWeekdaysMask,
         'photoTimeMinutesOfDay': photoTimeMinutesOfDay,
         'maxPhotosPerDay': maxPhotosPerDay,
         'lockRuleType': lockRuleType,
@@ -106,7 +106,7 @@ class SettingsBackupItem {
         profileName: json['profileName'] as String,
         gymWeekdaysMask: json['gymWeekdaysMask'] as int,
         gymTimeMinutesOfDay: json['gymTimeMinutesOfDay'] as int,
-        photoWeekday: json['photoWeekday'] as int,
+        photoWeekdaysMask: json['photoWeekdaysMask'] as int? ?? 1,
         photoTimeMinutesOfDay: json['photoTimeMinutesOfDay'] as int,
         maxPhotosPerDay: json['maxPhotosPerDay'] as int? ?? 1,
         lockRuleType: json['lockRuleType'] as String,

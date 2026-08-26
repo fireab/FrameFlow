@@ -89,7 +89,7 @@
     },
     {
       "id": "2:7668928007759075952",
-      "lastPropertyId": "15:5416933363521561698",
+      "lastPropertyId": "16:8234359911778161582",
       "name": "SettingsEntity",
       "properties": [
         {
@@ -111,11 +111,6 @@
         {
           "id": "4:6162406360487351173",
           "name": "gymTimeMinutesOfDay",
-          "type": 6
-        },
-        {
-          "id": "5:1059535739595841043",
-          "name": "photoWeekday",
           "type": 6
         },
         {
@@ -167,6 +162,11 @@
           "id": "15:5416933363521561698",
           "name": "maxPhotosPerDay",
           "type": 6
+        },
+        {
+          "id": "16:8234359911778161582",
+          "name": "photoWeekdaysMask",
+          "type": 6
         }
       ],
       "relations": []
@@ -204,7 +204,9 @@
   "modelVersionParserMinimum": 5,
   "retiredEntityUids": [],
   "retiredIndexUids": [],
-  "retiredPropertyUids": [],
+  "retiredPropertyUids": [
+    1059535739595841043
+  ],
   "retiredRelationUids": [],
   "version": 1
 }

@@ -67,7 +67,7 @@ class AppNotifier extends Notifier<AppState> {
       profileName: s.profileName,
       gymWeekdays: s.gymWeekdays,
       gymTimeMinutesOfDay: s.gymTimeMinutesOfDay,
-      photoWeekday: s.photoWeekday,
+      photoWeekdays: s.photoWeekdays,
       photoTimeMinutesOfDay: s.photoTimeMinutesOfDay,
       maxPhotosPerDay: s.maxPhotosPerDay,
       lockRuleType: s.lockRuleType,
@@ -223,9 +223,21 @@ class AppNotifier extends Notifier<AppState> {
     _persistSettings();
   }
 
-  void setPhotoWeekday(int weekday) {
-    state = state.copyWith(photoWeekday: weekday);
+  static const int maxPhotoWeekdays = 3;
+
+  /// Up to [maxPhotoWeekdays] days may be selected — returns false without
+  /// changing anything if the caller tried to turn a 4th day on, so the UI
+  /// can tell the user why the tap did nothing.
+  bool togglePhotoWeekday(int index) {
+    final updated = List<bool>.of(state.photoWeekdays);
+    final turningOn = !updated[index];
+    if (turningOn && updated.where((d) => d).length >= maxPhotoWeekdays) {
+      return false;
+    }
+    updated[index] = !updated[index];
+    state = state.copyWith(photoWeekdays: updated);
     _persistSettings();
+    return true;
   }
 
   void setPhotoTimeMinutesOfDay(int minutes) {
@@ -281,7 +293,7 @@ class AppNotifier extends Notifier<AppState> {
       ..profileName = state.profileName
       ..gymWeekdaysMask = _maskFromList(state.gymWeekdays)
       ..gymTimeMinutesOfDay = state.gymTimeMinutesOfDay
-      ..photoWeekday = state.photoWeekday
+      ..photoWeekdaysMask = _maskFromList(state.photoWeekdays)
       ..photoTimeMinutesOfDay = state.photoTimeMinutesOfDay
       ..maxPhotosPerDay = state.maxPhotosPerDay
       ..lockRuleType = state.lockRuleType

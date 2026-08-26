@@ -124,7 +124,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 7668928007759075952),
     name: 'SettingsEntity',
-    lastPropertyId: const obx_int.IdUid(15, 5416933363521561698),
+    lastPropertyId: const obx_int.IdUid(16, 8234359911778161582),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -148,12 +148,6 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(4, 6162406360487351173),
         name: 'gymTimeMinutesOfDay',
-        type: 6,
-        flags: 0,
-      ),
-      obx_int.ModelProperty(
-        id: const obx_int.IdUid(5, 1059535739595841043),
-        name: 'photoWeekday',
         type: 6,
         flags: 0,
       ),
@@ -214,6 +208,12 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(15, 5416933363521561698),
         name: 'maxPhotosPerDay',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 8234359911778161582),
+        name: 'photoWeekdaysMask',
         type: 6,
         flags: 0,
       ),
@@ -300,7 +300,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
     retiredIndexUids: const [],
-    retiredPropertyUids: const [],
+    retiredPropertyUids: const [1059535739595841043],
     retiredRelationUids: const [],
     modelVersion: 5,
     modelVersionParserMinimum: 5,
@@ -457,12 +457,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
       objectToFB: (SettingsEntity object, fb.Builder fbb) {
         final profileNameOffset = fbb.writeString(object.profileName);
         final lockRuleTypeOffset = fbb.writeString(object.lockRuleType);
-        fbb.startTable(16);
+        fbb.startTable(17);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, profileNameOffset);
         fbb.addInt64(2, object.gymWeekdaysMask);
         fbb.addInt64(3, object.gymTimeMinutesOfDay);
-        fbb.addInt64(4, object.photoWeekday);
         fbb.addInt64(5, object.photoTimeMinutesOfDay);
         fbb.addOffset(6, lockRuleTypeOffset);
         fbb.addInt64(7, object.lockRuleFixedDurationDays);
@@ -473,6 +472,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(12, object.lastBackupMessageId);
         fbb.addInt64(13, object.lastBackupAt?.millisecondsSinceEpoch);
         fbb.addInt64(14, object.maxPhotosPerDay);
+        fbb.addInt64(15, object.photoWeekdaysMask);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -505,10 +505,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
           10,
           0,
         );
-        final photoWeekdayParam = const fb.Int64Reader().vTableGet(
+        final photoWeekdaysMaskParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
-          12,
+          34,
           0,
         );
         final photoTimeMinutesOfDayParam = const fb.Int64Reader().vTableGet(
@@ -554,7 +554,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           profileName: profileNameParam,
           gymWeekdaysMask: gymWeekdaysMaskParam,
           gymTimeMinutesOfDay: gymTimeMinutesOfDayParam,
-          photoWeekday: photoWeekdayParam,
+          photoWeekdaysMask: photoWeekdaysMaskParam,
           photoTimeMinutesOfDay: photoTimeMinutesOfDayParam,
           maxPhotosPerDay: maxPhotosPerDayParam,
           lockRuleType: lockRuleTypeParam,
@@ -716,55 +716,55 @@ class SettingsEntity_ {
     _entities[1].properties[3],
   );
 
-  /// See [SettingsEntity.photoWeekday].
-  static final photoWeekday = obx.QueryIntegerProperty<SettingsEntity>(
-    _entities[1].properties[4],
-  );
-
   /// See [SettingsEntity.photoTimeMinutesOfDay].
   static final photoTimeMinutesOfDay = obx.QueryIntegerProperty<SettingsEntity>(
-    _entities[1].properties[5],
+    _entities[1].properties[4],
   );
 
   /// See [SettingsEntity.lockRuleType].
   static final lockRuleType = obx.QueryStringProperty<SettingsEntity>(
-    _entities[1].properties[6],
+    _entities[1].properties[5],
   );
 
   /// See [SettingsEntity.lockRuleFixedDurationDays].
   static final lockRuleFixedDurationDays =
-      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[7]);
+      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[6]);
 
   /// See [SettingsEntity.lockRuleFixedDayOfMonthPresetIndex].
   static final lockRuleFixedDayOfMonthPresetIndex =
-      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[8]);
+      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[7]);
 
   /// See [SettingsEntity.lockRuleMilestoneThreshold].
   static final lockRuleMilestoneThreshold =
-      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[9]);
+      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[8]);
 
   /// See [SettingsEntity.isOnboarded].
   static final isOnboarded = obx.QueryBooleanProperty<SettingsEntity>(
-    _entities[1].properties[10],
+    _entities[1].properties[9],
   );
 
   /// See [SettingsEntity.nextNotificationId].
   static final nextNotificationId = obx.QueryIntegerProperty<SettingsEntity>(
-    _entities[1].properties[11],
+    _entities[1].properties[10],
   );
 
   /// See [SettingsEntity.lastBackupMessageId].
   static final lastBackupMessageId = obx.QueryIntegerProperty<SettingsEntity>(
-    _entities[1].properties[12],
+    _entities[1].properties[11],
   );
 
   /// See [SettingsEntity.lastBackupAt].
   static final lastBackupAt = obx.QueryDateProperty<SettingsEntity>(
-    _entities[1].properties[13],
+    _entities[1].properties[12],
   );
 
   /// See [SettingsEntity.maxPhotosPerDay].
   static final maxPhotosPerDay = obx.QueryIntegerProperty<SettingsEntity>(
+    _entities[1].properties[13],
+  );
+
+  /// See [SettingsEntity.photoWeekdaysMask].
+  static final photoWeekdaysMask = obx.QueryIntegerProperty<SettingsEntity>(
     _entities[1].properties[14],
   );
 }

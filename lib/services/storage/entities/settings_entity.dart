@@ -20,7 +20,10 @@ class SettingsEntity {
   int gymWeekdaysMask;
   int gymTimeMinutesOfDay;
 
-  int photoWeekday; // 0 = Sunday .. 6 = Saturday
+  /// Same bitmask encoding as [gymWeekdaysMask] — up to 3 days may be
+  /// selected (enforced in the UI layer via `AppNotifier.togglePhotoWeekday`),
+  /// zero is a valid "nothing configured yet" state.
+  int photoWeekdaysMask;
   int photoTimeMinutesOfDay;
 
   /// Caps how many progress photos [CaptureFlowService] will accept in a
@@ -50,7 +53,7 @@ class SettingsEntity {
     this.profileName = '',
     this.gymWeekdaysMask = 0,
     this.gymTimeMinutesOfDay = 17 * 60,
-    this.photoWeekday = 0,
+    this.photoWeekdaysMask = 1, // Sunday, matching the old single-day default
     this.photoTimeMinutesOfDay = 8 * 60,
     this.maxPhotosPerDay = 1,
     this.lockRuleType = 'fixedDuration',
@@ -71,6 +74,17 @@ class SettingsEntity {
       gymWeekdaysMask |= (1 << index);
     } else {
       gymWeekdaysMask &= ~(1 << index);
+    }
+  }
+
+  List<bool> get photoWeekdays =>
+      List.generate(7, (i) => (photoWeekdaysMask >> i) & 1 == 1);
+
+  void setPhotoWeekday(int index, bool value) {
+    if (value) {
+      photoWeekdaysMask |= (1 << index);
+    } else {
+      photoWeekdaysMask &= ~(1 << index);
     }
   }
 }
