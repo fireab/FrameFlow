@@ -37,6 +37,59 @@ absent** from this payload — there's no field for them anywhere in
 and the Recovery Code prompt (AES key) on restore, never round-tripped
 through the backup file itself.
 
+## What it actually looks like
+
+This is the **decrypted** plaintext (`BackupPayload.toJson()`) — the file
+actually sitting on Telegram is this same JSON run through AES-256-GCM and
+packed into `EncryptedBlob` bytes (see [`03-encryption.md`](03-encryption.md)),
+so opening the `.bin` document directly in Telegram shows ciphertext, not
+this:
+
+```json
+{
+  "formatVersion": 1,
+  "settings": {
+    "profileName": "Alex",
+    "gymWeekdaysMask": 42,
+    "gymTimeMinutesOfDay": 1020,
+    "photoWeekdaysMask": 1,
+    "photoTimeMinutesOfDay": 480,
+    "maxPhotosPerDay": 1,
+    "lockRuleType": "fixedDuration",
+    "lockRuleFixedDurationDays": 30,
+    "lockRuleFixedDayOfMonthPresetIndex": 0,
+    "lockRuleMilestoneThreshold": 12,
+    "trackingStartedAt": "2026-06-01T09:00:00.000",
+    "appLockGracePeriodMinutes": 2,
+    "weightUnit": "kg"
+  },
+  "photos": [
+    {
+      "remoteFileId": "BQACAgEAAxkBAAI...",
+      "remoteFileUniqueId": "AgAD...",
+      "remoteMessageId": 481,
+      "capturedAt": "2026-08-01T08:03:00.000",
+      "unlockDate": "2026-08-31T08:03:00.000",
+      "isUploaded": true,
+      "workoutCountAtCapture": 14,
+      "lockRuleTypeSnapshot": "fixedDuration",
+      "milestoneThresholdSnapshot": null,
+      "notificationId": 10007
+    }
+  ],
+  "workoutLogs": [
+    { "loggedAt": "2026-08-26T18:20:00.000", "source": "manualCheckIn" }
+  ],
+  "weightEntries": [
+    { "loggedAt": "2026-08-27T07:05:00.000", "value": 78.4, "unit": "kg" }
+  ]
+}
+```
+
+Every field maps 1:1 to a `toJson()` method in `backup_models.dart` — see
+"What gets backed up" above for what each one means and why it's (or isn't)
+included.
+
 ## When a backup runs
 
 `BackupService.runBackupIfDue()` (`lib/services/backup/backup_service.dart`)
