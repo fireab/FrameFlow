@@ -34,7 +34,9 @@ Future<int?> showDayPickerSheet(
   return showModalBottomSheet<int>(
     context: context,
     backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
     isScrollControlled: true,
     builder: (sheetContext) {
       return _DayPickerSheetBody(
@@ -76,8 +78,9 @@ class _DayPickerSheetBody extends StatefulWidget {
 class _DayPickerSheetBodyState extends State<_DayPickerSheetBody> {
   DayGroup? _expandedGroup;
 
-  bool _groupHasSelectableIndex(DayGroup group) =>
-      group.photoIndices.any((i) => i >= widget.minIndex && i <= widget.maxIndex);
+  bool _groupHasSelectableIndex(DayGroup group) => group.photoIndices.any(
+    (i) => i >= widget.minIndex && i <= widget.maxIndex,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -100,16 +103,26 @@ class _DayPickerSheetBodyState extends State<_DayPickerSheetBody> {
                 Expanded(
                   child: Text(
                     expanded != null
-                        ? dayLabel(widget.unlocked[expanded.photoIndices.first], widget.firstCaptureAt)
+                        ? dayLabel(
+                            widget.unlocked[expanded.photoIndices.first],
+                            widget.firstCaptureAt,
+                          )
                         : widget.title,
-                    style: const TextStyle(fontFamily: 'Sora', fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.ink),
+                    style: const TextStyle(
+                      fontFamily: 'Sora',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           Flexible(
-            child: expanded == null ? _buildDayList(context) : _buildPhotoList(context, expanded),
+            child: expanded == null
+                ? _buildDayList(context)
+                : _buildPhotoList(context, expanded),
           ),
           const SizedBox(height: 8),
         ],
@@ -149,11 +162,23 @@ class _DayPickerSheetBodyState extends State<_DayPickerSheetBody> {
             ),
           ),
           subtitle: multiplePhotos
-              ? Text('${group.photoIndices.length} photos', style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: AppColors.inkFaint))
+              ? Text(
+                  '${group.photoIndices.length} photos',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: AppColors.inkFaint,
+                  ),
+                )
               : null,
           trailing: multiplePhotos
-              ? Icon(Icons.chevron_right, color: enabled ? AppColors.inkFaint : AppColors.inkFainter)
-              : (selected ? const Icon(Icons.check, color: AppColors.accent, size: 20) : null),
+              ? Icon(
+                  Icons.chevron_right,
+                  color: enabled ? AppColors.inkFaint : AppColors.inkFainter,
+                )
+              : (selected
+                    ? const Icon(Icons.check, color: AppColors.accent, size: 20)
+                    : null),
         );
       },
     );
@@ -166,7 +191,8 @@ class _DayPickerSheetBodyState extends State<_DayPickerSheetBody> {
       itemBuilder: (context, i) {
         final photoIndex = group.photoIndices[i];
         final photo = widget.unlocked[photoIndex];
-        final enabled = photoIndex >= widget.minIndex && photoIndex <= widget.maxIndex;
+        final enabled =
+            photoIndex >= widget.minIndex && photoIndex <= widget.maxIndex;
         final selected = photoIndex == widget.currentIndex;
 
         return ListTile(
@@ -181,7 +207,9 @@ class _DayPickerSheetBodyState extends State<_DayPickerSheetBody> {
               color: enabled ? AppColors.ink : AppColors.inkFainter,
             ),
           ),
-          trailing: selected ? const Icon(Icons.check, color: AppColors.accent, size: 20) : null,
+          trailing: selected
+              ? const Icon(Icons.check, color: AppColors.accent, size: 20)
+              : null,
         );
       },
     );

@@ -18,23 +18,25 @@ class BackupPayload {
   });
 
   Map<String, dynamic> toJson() => {
-        'formatVersion': 1,
-        'settings': settings.toJson(),
-        'photos': photos.map((p) => p.toJson()).toList(),
-        'workoutLogs': workoutLogs.map((w) => w.toJson()).toList(),
-      };
+    'formatVersion': 1,
+    'settings': settings.toJson(),
+    'photos': photos.map((p) => p.toJson()).toList(),
+    'workoutLogs': workoutLogs.map((w) => w.toJson()).toList(),
+  };
 
   factory BackupPayload.fromJson(Map<String, dynamic> json) => BackupPayload(
-        settings: SettingsBackupItem.fromJson(json['settings'] as Map<String, dynamic>),
-        photos: (json['photos'] as List)
-            .cast<Map<String, dynamic>>()
-            .map(PhotoBackupItem.fromJson)
-            .toList(),
-        workoutLogs: (json['workoutLogs'] as List)
-            .cast<Map<String, dynamic>>()
-            .map(WorkoutLogBackupItem.fromJson)
-            .toList(),
-      );
+    settings: SettingsBackupItem.fromJson(
+      json['settings'] as Map<String, dynamic>,
+    ),
+    photos: (json['photos'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(PhotoBackupItem.fromJson)
+        .toList(),
+    workoutLogs: (json['workoutLogs'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(WorkoutLogBackupItem.fromJson)
+        .toList(),
+  );
 }
 
 class SettingsBackupItem {
@@ -50,6 +52,13 @@ class SettingsBackupItem {
   final int? lockRuleMilestoneThreshold;
   final DateTime? trackingStartedAt;
 
+  /// A non-secret preference, safe to back up like any other schedule
+  /// setting — the app-lock PIN itself is deliberately never included
+  /// anywhere in this payload (it lives only in this device's
+  /// `SecureKeyStore`), so a restore on a new device always requires
+  /// setting a fresh PIN there rather than inheriting the old one.
+  final int appLockGracePeriodMinutes;
+
   const SettingsBackupItem({
     required this.profileName,
     required this.gymWeekdaysMask,
@@ -62,52 +71,57 @@ class SettingsBackupItem {
     this.lockRuleFixedDayOfMonthPresetIndex,
     this.lockRuleMilestoneThreshold,
     this.trackingStartedAt,
+    this.appLockGracePeriodMinutes = 2,
   });
 
   factory SettingsBackupItem.fromEntity(SettingsEntity e) => SettingsBackupItem(
-        profileName: e.profileName,
-        gymWeekdaysMask: e.gymWeekdaysMask,
-        gymTimeMinutesOfDay: e.gymTimeMinutesOfDay,
-        photoWeekdaysMask: e.photoWeekdaysMask,
-        photoTimeMinutesOfDay: e.photoTimeMinutesOfDay,
-        maxPhotosPerDay: e.maxPhotosPerDay,
-        lockRuleType: e.lockRuleType,
-        lockRuleFixedDurationDays: e.lockRuleFixedDurationDays,
-        lockRuleFixedDayOfMonthPresetIndex: e.lockRuleFixedDayOfMonthPresetIndex,
-        lockRuleMilestoneThreshold: e.lockRuleMilestoneThreshold,
-        trackingStartedAt: e.trackingStartedAt,
-      );
+    profileName: e.profileName,
+    gymWeekdaysMask: e.gymWeekdaysMask,
+    gymTimeMinutesOfDay: e.gymTimeMinutesOfDay,
+    photoWeekdaysMask: e.photoWeekdaysMask,
+    photoTimeMinutesOfDay: e.photoTimeMinutesOfDay,
+    maxPhotosPerDay: e.maxPhotosPerDay,
+    lockRuleType: e.lockRuleType,
+    lockRuleFixedDurationDays: e.lockRuleFixedDurationDays,
+    lockRuleFixedDayOfMonthPresetIndex: e.lockRuleFixedDayOfMonthPresetIndex,
+    lockRuleMilestoneThreshold: e.lockRuleMilestoneThreshold,
+    trackingStartedAt: e.trackingStartedAt,
+    appLockGracePeriodMinutes: e.appLockGracePeriodMinutes,
+  );
 
   SettingsEntity toEntity() => SettingsEntity(
-        profileName: profileName,
-        gymWeekdaysMask: gymWeekdaysMask,
-        gymTimeMinutesOfDay: gymTimeMinutesOfDay,
-        photoWeekdaysMask: photoWeekdaysMask,
-        photoTimeMinutesOfDay: photoTimeMinutesOfDay,
-        maxPhotosPerDay: maxPhotosPerDay,
-        lockRuleType: lockRuleType,
-        lockRuleFixedDurationDays: lockRuleFixedDurationDays,
-        lockRuleFixedDayOfMonthPresetIndex: lockRuleFixedDayOfMonthPresetIndex,
-        lockRuleMilestoneThreshold: lockRuleMilestoneThreshold,
-        isOnboarded: true,
-        trackingStartedAt: trackingStartedAt,
-      );
+    profileName: profileName,
+    gymWeekdaysMask: gymWeekdaysMask,
+    gymTimeMinutesOfDay: gymTimeMinutesOfDay,
+    photoWeekdaysMask: photoWeekdaysMask,
+    photoTimeMinutesOfDay: photoTimeMinutesOfDay,
+    maxPhotosPerDay: maxPhotosPerDay,
+    lockRuleType: lockRuleType,
+    lockRuleFixedDurationDays: lockRuleFixedDurationDays,
+    lockRuleFixedDayOfMonthPresetIndex: lockRuleFixedDayOfMonthPresetIndex,
+    lockRuleMilestoneThreshold: lockRuleMilestoneThreshold,
+    isOnboarded: true,
+    trackingStartedAt: trackingStartedAt,
+    appLockGracePeriodMinutes: appLockGracePeriodMinutes,
+  );
 
   Map<String, dynamic> toJson() => {
-        'profileName': profileName,
-        'gymWeekdaysMask': gymWeekdaysMask,
-        'gymTimeMinutesOfDay': gymTimeMinutesOfDay,
-        'photoWeekdaysMask': photoWeekdaysMask,
-        'photoTimeMinutesOfDay': photoTimeMinutesOfDay,
-        'maxPhotosPerDay': maxPhotosPerDay,
-        'lockRuleType': lockRuleType,
-        'lockRuleFixedDurationDays': lockRuleFixedDurationDays,
-        'lockRuleFixedDayOfMonthPresetIndex': lockRuleFixedDayOfMonthPresetIndex,
-        'lockRuleMilestoneThreshold': lockRuleMilestoneThreshold,
-        'trackingStartedAt': trackingStartedAt?.toIso8601String(),
-      };
+    'profileName': profileName,
+    'gymWeekdaysMask': gymWeekdaysMask,
+    'gymTimeMinutesOfDay': gymTimeMinutesOfDay,
+    'photoWeekdaysMask': photoWeekdaysMask,
+    'photoTimeMinutesOfDay': photoTimeMinutesOfDay,
+    'maxPhotosPerDay': maxPhotosPerDay,
+    'lockRuleType': lockRuleType,
+    'lockRuleFixedDurationDays': lockRuleFixedDurationDays,
+    'lockRuleFixedDayOfMonthPresetIndex': lockRuleFixedDayOfMonthPresetIndex,
+    'lockRuleMilestoneThreshold': lockRuleMilestoneThreshold,
+    'trackingStartedAt': trackingStartedAt?.toIso8601String(),
+    'appLockGracePeriodMinutes': appLockGracePeriodMinutes,
+  };
 
-  factory SettingsBackupItem.fromJson(Map<String, dynamic> json) => SettingsBackupItem(
+  factory SettingsBackupItem.fromJson(Map<String, dynamic> json) =>
+      SettingsBackupItem(
         profileName: json['profileName'] as String,
         gymWeekdaysMask: json['gymWeekdaysMask'] as int,
         gymTimeMinutesOfDay: json['gymTimeMinutesOfDay'] as int,
@@ -122,6 +136,8 @@ class SettingsBackupItem {
         trackingStartedAt: json['trackingStartedAt'] != null
             ? DateTime.parse(json['trackingStartedAt'] as String)
             : null,
+        appLockGracePeriodMinutes:
+            json['appLockGracePeriodMinutes'] as int? ?? 2,
       );
 }
 
@@ -154,51 +170,53 @@ class PhotoBackupItem {
   });
 
   factory PhotoBackupItem.fromEntity(PhotoEntity e) => PhotoBackupItem(
-        remoteFileId: e.remoteFileId,
-        remoteFileUniqueId: e.remoteFileUniqueId,
-        remoteMessageId: e.remoteMessageId,
-        capturedAt: e.capturedAt,
-        unlockDate: e.unlockDate,
-        isUploaded: e.isUploaded,
-        workoutCountAtCapture: e.workoutCountAtCapture,
-        lockRuleTypeSnapshot: e.lockRuleTypeSnapshot,
-        milestoneThresholdSnapshot: e.milestoneThresholdSnapshot,
-        notificationId: e.notificationId,
-      );
+    remoteFileId: e.remoteFileId,
+    remoteFileUniqueId: e.remoteFileUniqueId,
+    remoteMessageId: e.remoteMessageId,
+    capturedAt: e.capturedAt,
+    unlockDate: e.unlockDate,
+    isUploaded: e.isUploaded,
+    workoutCountAtCapture: e.workoutCountAtCapture,
+    lockRuleTypeSnapshot: e.lockRuleTypeSnapshot,
+    milestoneThresholdSnapshot: e.milestoneThresholdSnapshot,
+    notificationId: e.notificationId,
+  );
 
   PhotoEntity toEntity() => PhotoEntity(
-        remoteFileId: remoteFileId,
-        remoteFileUniqueId: remoteFileUniqueId,
-        remoteMessageId: remoteMessageId,
-        capturedAt: capturedAt,
-        unlockDate: unlockDate,
-        isUploaded: isUploaded,
-        workoutCountAtCapture: workoutCountAtCapture,
-        lockRuleTypeSnapshot: lockRuleTypeSnapshot,
-        milestoneThresholdSnapshot: milestoneThresholdSnapshot,
-        notificationId: notificationId,
-      );
+    remoteFileId: remoteFileId,
+    remoteFileUniqueId: remoteFileUniqueId,
+    remoteMessageId: remoteMessageId,
+    capturedAt: capturedAt,
+    unlockDate: unlockDate,
+    isUploaded: isUploaded,
+    workoutCountAtCapture: workoutCountAtCapture,
+    lockRuleTypeSnapshot: lockRuleTypeSnapshot,
+    milestoneThresholdSnapshot: milestoneThresholdSnapshot,
+    notificationId: notificationId,
+  );
 
   Map<String, dynamic> toJson() => {
-        'remoteFileId': remoteFileId,
-        'remoteFileUniqueId': remoteFileUniqueId,
-        'remoteMessageId': remoteMessageId,
-        'capturedAt': capturedAt.toIso8601String(),
-        'unlockDate': unlockDate?.toIso8601String(),
-        'isUploaded': isUploaded,
-        'workoutCountAtCapture': workoutCountAtCapture,
-        'lockRuleTypeSnapshot': lockRuleTypeSnapshot,
-        'milestoneThresholdSnapshot': milestoneThresholdSnapshot,
-        'notificationId': notificationId,
-      };
+    'remoteFileId': remoteFileId,
+    'remoteFileUniqueId': remoteFileUniqueId,
+    'remoteMessageId': remoteMessageId,
+    'capturedAt': capturedAt.toIso8601String(),
+    'unlockDate': unlockDate?.toIso8601String(),
+    'isUploaded': isUploaded,
+    'workoutCountAtCapture': workoutCountAtCapture,
+    'lockRuleTypeSnapshot': lockRuleTypeSnapshot,
+    'milestoneThresholdSnapshot': milestoneThresholdSnapshot,
+    'notificationId': notificationId,
+  };
 
-  factory PhotoBackupItem.fromJson(Map<String, dynamic> json) => PhotoBackupItem(
+  factory PhotoBackupItem.fromJson(Map<String, dynamic> json) =>
+      PhotoBackupItem(
         remoteFileId: json['remoteFileId'] as String?,
         remoteFileUniqueId: json['remoteFileUniqueId'] as String?,
         remoteMessageId: json['remoteMessageId'] as int?,
         capturedAt: DateTime.parse(json['capturedAt'] as String),
-        unlockDate:
-            json['unlockDate'] != null ? DateTime.parse(json['unlockDate'] as String) : null,
+        unlockDate: json['unlockDate'] != null
+            ? DateTime.parse(json['unlockDate'] as String)
+            : null,
         isUploaded: json['isUploaded'] as bool,
         workoutCountAtCapture: json['workoutCountAtCapture'] as int,
         lockRuleTypeSnapshot: json['lockRuleTypeSnapshot'] as String,
@@ -216,14 +234,16 @@ class WorkoutLogBackupItem {
   factory WorkoutLogBackupItem.fromEntity(WorkoutLogEntity e) =>
       WorkoutLogBackupItem(loggedAt: e.loggedAt, source: e.source);
 
-  WorkoutLogEntity toEntity() => WorkoutLogEntity(loggedAt: loggedAt, source: source);
+  WorkoutLogEntity toEntity() =>
+      WorkoutLogEntity(loggedAt: loggedAt, source: source);
 
   Map<String, dynamic> toJson() => {
-        'loggedAt': loggedAt.toIso8601String(),
-        'source': source,
-      };
+    'loggedAt': loggedAt.toIso8601String(),
+    'source': source,
+  };
 
-  factory WorkoutLogBackupItem.fromJson(Map<String, dynamic> json) => WorkoutLogBackupItem(
+  factory WorkoutLogBackupItem.fromJson(Map<String, dynamic> json) =>
+      WorkoutLogBackupItem(
         loggedAt: DateTime.parse(json['loggedAt'] as String),
         source: json['source'] as String,
       );

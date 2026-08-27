@@ -35,13 +35,18 @@ DayActivity computeDayActivity({
   // effect, so they're not "missed" — just ignored, even if a done event
   // happens to fall on one (e.g. a restored backup with older history).
   if (day.isBefore(trackingStartedAt)) {
-    return const DayActivity(gym: DayActivityLevel.none, photo: DayActivityLevel.none);
+    return const DayActivity(
+      gym: DayActivityLevel.none,
+      photo: DayActivityLevel.none,
+    );
   }
 
   DayActivityLevel levelFor(bool scheduled, bool done) {
     if (!scheduled) return DayActivityLevel.none;
     if (done) return DayActivityLevel.done;
-    if (!day.isBefore(today)) return DayActivityLevel.expected; // today or future
+    if (!day.isBefore(today)) {
+      return DayActivityLevel.expected; // today or future
+    }
     return DayActivityLevel.missed;
   }
 
@@ -64,11 +69,7 @@ DateTime resolveTrackingStart({
   required Iterable<DateTime> photoDays,
   required DateTime today, // normalized to midnight, used as the fallback when there's no signal at all
 }) {
-  final signals = <DateTime>[
-    ?trackingStartedAt,
-    ...workoutDays,
-    ...photoDays,
-  ];
+  final signals = <DateTime>[?trackingStartedAt, ...workoutDays, ...photoDays];
   if (signals.isEmpty) return today;
   return signals.reduce((a, b) => a.isBefore(b) ? a : b);
 }
@@ -85,9 +86,14 @@ class MonthlyProgress {
   final double earnedPoints;
   final int totalScheduledDays;
 
-  const MonthlyProgress({required this.earnedPoints, required this.totalScheduledDays});
+  const MonthlyProgress({
+    required this.earnedPoints,
+    required this.totalScheduledDays,
+  });
 
-  double get fraction => totalScheduledDays == 0 ? 0.0 : (earnedPoints / totalScheduledDays).clamp(0.0, 1.0);
+  double get fraction => totalScheduledDays == 0
+      ? 0.0
+      : (earnedPoints / totalScheduledDays).clamp(0.0, 1.0);
   int get percent => (fraction * 100).round();
 }
 
@@ -100,12 +106,18 @@ MonthlyProgress computeMonthlyProgress({
   required Set<DateTime> photoDays,
 }) {
   final monthStart = DateTime(today.year, today.month, 1);
-  final rangeStart = trackingStartedAt.isAfter(monthStart) ? trackingStartedAt : monthStart;
+  final rangeStart = trackingStartedAt.isAfter(monthStart)
+      ? trackingStartedAt
+      : monthStart;
 
   var earned = 0.0;
   var totalDays = 0;
 
-  for (var day = rangeStart; !day.isAfter(today); day = day.add(const Duration(days: 1))) {
+  for (
+    var day = rangeStart;
+    !day.isAfter(today);
+    day = day.add(const Duration(days: 1))
+  ) {
     final weekdayIndex = day.weekday % 7; // 0=Sunday..6=Saturday
     final gymScheduled = gymWeekdays[weekdayIndex];
     final photoScheduled = photoWeekdays[weekdayIndex];

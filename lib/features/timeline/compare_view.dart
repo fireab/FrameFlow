@@ -22,14 +22,23 @@ class CompareView extends ConsumerWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 60, horizontal: 22),
         child: Center(
-          child: Text('No unlocked photos yet.', style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.inkFaint)),
+          child: Text(
+            'No unlocked photos yet.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              color: AppColors.inkFaint,
+            ),
+          ),
         ),
       );
     }
 
     final state = ref.watch(appNotifierProvider);
     final notifier = ref.read(appNotifierProvider.notifier);
-    final firstCaptureAt = photos.map((p) => p.capturedAt).reduce((a, b) => a.isBefore(b) ? a : b);
+    final firstCaptureAt = photos
+        .map((p) => p.capturedAt)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
     final beforeIndex = state.compareBeforeIndex.clamp(0, unlocked.length - 1);
     final afterIndex = state.compareAfterIndex.clamp(0, unlocked.length - 1);
     final beforePhoto = unlocked[beforeIndex];
@@ -66,8 +75,14 @@ class CompareView extends ConsumerWidget {
       child: Column(
         children: [
           CompareSlider(
-            after: UnlockedPhotoImage(key: ValueKey(afterPhoto.id), photo: afterPhoto),
-            before: UnlockedPhotoImage(key: ValueKey(beforePhoto.id), photo: beforePhoto),
+            after: UnlockedPhotoImage(
+              key: ValueKey(afterPhoto.id),
+              photo: afterPhoto,
+            ),
+            before: UnlockedPhotoImage(
+              key: ValueKey(beforePhoto.id),
+              photo: beforePhoto,
+            ),
             beforeLabel: dayLabel(beforePhoto, firstCaptureAt),
             afterLabel: dayLabel(afterPhoto, firstCaptureAt),
             sliderPct: state.sliderPct,
@@ -77,8 +92,16 @@ class CompareView extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _DaySelectButton(label: 'Before', dayText: dayLabel(beforePhoto, firstCaptureAt), onTap: pickBefore),
-              _DaySelectButton(label: 'After', dayText: dayLabel(afterPhoto, firstCaptureAt), onTap: pickAfter),
+              _DaySelectButton(
+                label: 'Before',
+                dayText: dayLabel(beforePhoto, firstCaptureAt),
+                onTap: pickBefore,
+              ),
+              _DaySelectButton(
+                label: 'After',
+                dayText: dayLabel(afterPhoto, firstCaptureAt),
+                onTap: pickAfter,
+              ),
             ],
           ),
         ],
@@ -92,7 +115,11 @@ class _DaySelectButton extends StatelessWidget {
   final String dayText;
   final VoidCallback onTap;
 
-  const _DaySelectButton({required this.label, required this.dayText, required this.onTap});
+  const _DaySelectButton({
+    required this.label,
+    required this.dayText,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -107,8 +134,23 @@ class _DaySelectButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$label: ', style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.inkFaint)),
-            Text(dayText, style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accent)),
+            Text(
+              '$label: ',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: AppColors.inkFaint,
+              ),
+            ),
+            Text(
+              dayText,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.accent,
+              ),
+            ),
             const SizedBox(width: 4),
             const Icon(Icons.expand_more, size: 16, color: AppColors.accent),
           ],

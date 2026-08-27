@@ -42,9 +42,11 @@ class AppLifecycleSyncTrigger extends WidgetsBindingObserver {
 
   void start() {
     WidgetsBinding.instance.addObserver(this);
-    _connectivitySubscription = _connectivityMonitor.onConnectivityChanged().listen((isOnline) {
-      if (isOnline) _syncQueue.processPendingUploads();
-    });
+    _connectivitySubscription = _connectivityMonitor
+        .onConnectivityChanged()
+        .listen((isOnline) {
+          if (isOnline) _syncQueue.processPendingUploads();
+        });
     _catchUpDueReminders();
   }
 

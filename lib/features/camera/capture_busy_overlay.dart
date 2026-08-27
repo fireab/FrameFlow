@@ -16,7 +16,14 @@ class CaptureBusyOverlay extends StatelessWidget {
           children: [
             LoadingSpinner(size: 26, color: Colors.white),
             SizedBox(height: 14),
-            Text('Encrypting and queueing for backup…', style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: Colors.white)),
+            Text(
+              'Encrypting and queueing for backup…',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13.5,
+                color: Colors.white,
+              ),
+            ),
           ],
         ),
       ),

@@ -29,7 +29,10 @@ class AppSegmentedControl extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(color: active ? AppColors.accent : Colors.transparent, width: 2),
+                  bottom: BorderSide(
+                    color: active ? AppColors.accent : Colors.transparent,
+                    width: 2,
+                  ),
                 ),
               ),
               child: Text(

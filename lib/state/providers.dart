@@ -10,7 +10,9 @@ import '../services/storage/repositories/workout_log_repository.dart';
 import 'app_notifier.dart';
 import 'app_state.dart';
 
-final appNotifierProvider = NotifierProvider<AppNotifier, AppState>(AppNotifier.new);
+final appNotifierProvider = NotifierProvider<AppNotifier, AppState>(
+  AppNotifier.new,
+);
 
 /// Persisted domain data is exposed as its own stream, watched directly
 /// from the repository — never copied into [AppState] — so a background

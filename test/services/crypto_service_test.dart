@@ -16,36 +16,31 @@ class _FakeSecureStorage extends FlutterSecureStoragePlatform {
   Future<String?> read({
     required String key,
     required Map<String, String> options,
-  }) async =>
-      _data[key];
+  }) async => _data[key];
 
   @override
   Future<void> write({
     required String key,
     required String value,
     required Map<String, String> options,
-  }) async =>
-      _data[key] = value;
+  }) async => _data[key] = value;
 
   @override
   Future<void> delete({
     required String key,
     required Map<String, String> options,
-  }) async =>
-      _data.remove(key);
+  }) async => _data.remove(key);
 
   @override
   Future<bool> containsKey({
     required String key,
     required Map<String, String> options,
-  }) async =>
-      _data.containsKey(key);
+  }) async => _data.containsKey(key);
 
   @override
   Future<Map<String, String>> readAll({
     required Map<String, String> options,
-  }) async =>
-      Map.of(_data);
+  }) async => Map.of(_data);
 
   @override
   Future<void> deleteAll({required Map<String, String> options}) async =>
@@ -87,7 +82,9 @@ void main() {
       final crypto = CryptoService(keyStore);
       await keyStore.saveAesKey(await crypto.generateKey());
 
-      final plaintext = Uint8List.fromList('a private progress photo'.codeUnits);
+      final plaintext = Uint8List.fromList(
+        'a private progress photo'.codeUnits,
+      );
       final blob = await crypto.encrypt(plaintext);
       final decrypted = await crypto.decrypt(blob);
 
@@ -124,19 +121,21 @@ void main() {
       );
     });
 
-    test('decryptWithExplicitKey succeeds with the correct recovery key',
-        () async {
-      final keyStore = SecureKeyStore();
-      final crypto = CryptoService(keyStore);
-      final realKey = await crypto.generateKey();
-      await keyStore.saveAesKey(realKey);
+    test(
+      'decryptWithExplicitKey succeeds with the correct recovery key',
+      () async {
+        final keyStore = SecureKeyStore();
+        final crypto = CryptoService(keyStore);
+        final realKey = await crypto.generateKey();
+        await keyStore.saveAesKey(realKey);
 
-      final plaintext = Uint8List.fromList('backup.json contents'.codeUnits);
-      final blob = await crypto.encrypt(plaintext);
-      final packed = blob.toBytes();
+        final plaintext = Uint8List.fromList('backup.json contents'.codeUnits);
+        final blob = await crypto.encrypt(plaintext);
+        final packed = blob.toBytes();
 
-      final recovered = await crypto.decryptWithExplicitKey(packed, realKey);
-      expect(recovered, plaintext);
-    });
+        final recovered = await crypto.decryptWithExplicitKey(packed, realKey);
+        expect(recovered, plaintext);
+      },
+    );
   });
 }

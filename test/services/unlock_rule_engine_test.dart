@@ -51,8 +51,10 @@ void main() {
         lockRuleFixedDurationDays: 30,
       );
       final capturedAt = DateTime(2026, 1, 1, 9, 0);
-      final result =
-          engine.computeUnlockDate(capturedAt: capturedAt, settings: settings);
+      final result = engine.computeUnlockDate(
+        capturedAt: capturedAt,
+        settings: settings,
+      );
       expect(result, DateTime(2026, 1, 31, 9, 0));
     });
   });
@@ -123,8 +125,7 @@ void main() {
   });
 
   group('reevaluateMilestones', () {
-    test('unlocks a milestone photo once the threshold is met, leaves others locked',
-        () async {
+    test('unlocks a milestone photo once the threshold is met, leaves others locked', () async {
       final metPhoto = samplePhoto(
         lockRuleTypeSnapshot: 'milestone',
         workoutCountAtCapture: 0,
@@ -155,24 +156,26 @@ void main() {
       expect(unlockedCallbackPhoto?.id, metId);
     });
 
-    test('does not re-fire the callback for an already-unlocked photo',
-        () async {
-      final photo = samplePhoto(
-        lockRuleTypeSnapshot: 'milestone',
-        workoutCountAtCapture: 0,
-        milestoneThresholdSnapshot: 1,
-      );
-      await photoRepository.insert(photo);
+    test(
+      'does not re-fire the callback for an already-unlocked photo',
+      () async {
+        final photo = samplePhoto(
+          lockRuleTypeSnapshot: 'milestone',
+          workoutCountAtCapture: 0,
+          milestoneThresholdSnapshot: 1,
+        );
+        await photoRepository.insert(photo);
 
-      var callCount = 0;
-      engine.onMilestoneUnlocked = (_) => callCount++;
+        var callCount = 0;
+        engine.onMilestoneUnlocked = (_) => callCount++;
 
-      await workoutLogRepository.logWorkout();
-      await engine.reevaluateMilestones();
-      await workoutLogRepository.logWorkout();
-      await engine.reevaluateMilestones();
+        await workoutLogRepository.logWorkout();
+        await engine.reevaluateMilestones();
+        await workoutLogRepository.logWorkout();
+        await engine.reevaluateMilestones();
 
-      expect(callCount, 1);
-    });
+        expect(callCount, 1);
+      },
+    );
   });
 }

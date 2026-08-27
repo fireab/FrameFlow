@@ -45,12 +45,12 @@ class CryptoException extends AppException {
 
 class WrongRecoveryCodeException extends CryptoException {
   const WrongRecoveryCodeException()
-      : super('Recovery code did not decrypt the backup — it may be wrong.');
+    : super('Recovery code did not decrypt the backup — it may be wrong.');
 }
 
 class MissingKeyException extends CryptoException {
   const MissingKeyException()
-      : super('No encryption key found in secure storage.');
+    : super('No encryption key found in secure storage.');
 }
 
 // --- Sync / capture --------------------------------------------------------
@@ -70,7 +70,7 @@ class ImageTooLargeAfterCompressionException extends CaptureException {
 class DailyPhotoLimitReachedException extends CaptureException {
   final int limit;
   const DailyPhotoLimitReachedException(this.limit)
-      : super("You've reached today's limit of $limit photo(s).");
+    : super("You've reached today's limit of $limit photo(s).");
 }
 
 // --- Backup -----------------------------------------------------------------

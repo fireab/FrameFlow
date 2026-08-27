@@ -27,7 +27,11 @@ class UnlockedPhotoImage extends StatefulWidget {
   final PhotoEntity photo;
   final BoxFit fit;
 
-  const UnlockedPhotoImage({super.key, required this.photo, this.fit = BoxFit.cover});
+  const UnlockedPhotoImage({
+    super.key,
+    required this.photo,
+    this.fit = BoxFit.cover,
+  });
 
   @override
   State<UnlockedPhotoImage> createState() => _UnlockedPhotoImageState();
@@ -73,14 +77,19 @@ class _UnlockedPhotoImageState extends State<UnlockedPhotoImage> {
     }
     final fileId = photo.remoteFileId;
     if (fileId == null) {
-      throw const CaptureException('Photo has no local file and no remote reference yet.');
+      throw const CaptureException(
+        'Photo has no local file and no remote reference yet.',
+      );
     }
     final botToken = await getIt<SecureKeyStore>().readBotToken();
     if (botToken == null) {
       throw const CaptureException('Not connected to Telegram.');
     }
     final api = getIt<TelegramApi>();
-    final url = await api.getFileDownloadUrl(botToken: botToken, fileId: fileId);
+    final url = await api.getFileDownloadUrl(
+      botToken: botToken,
+      fileId: fileId,
+    );
     return api.downloadFile(url);
   }
 
@@ -96,7 +105,10 @@ class _UnlockedPhotoImageState extends State<UnlockedPhotoImage> {
               child: SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.accent,
+                ),
               ),
             ),
           );
@@ -104,10 +116,19 @@ class _UnlockedPhotoImageState extends State<UnlockedPhotoImage> {
         if (snapshot.hasError || !snapshot.hasData) {
           return const ColoredBox(
             color: AppColors.panel,
-            child: Center(child: Icon(Icons.broken_image_outlined, color: AppColors.inkFainter)),
+            child: Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: AppColors.inkFainter,
+              ),
+            ),
           );
         }
-        return Image.memory(snapshot.data!, fit: widget.fit, gaplessPlayback: true);
+        return Image.memory(
+          snapshot.data!,
+          fit: widget.fit,
+          gaplessPlayback: true,
+        );
       },
     );
   }

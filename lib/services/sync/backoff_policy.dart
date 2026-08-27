@@ -17,10 +17,10 @@ class ExponentialBackoff {
     double? factor,
     Duration? cap,
     Random? random,
-  })  : base = base ?? AppConstants.backoffBase,
-        factor = factor ?? AppConstants.backoffFactor,
-        cap = cap ?? AppConstants.backoffCap,
-        _random = random ?? Random();
+  }) : base = base ?? AppConstants.backoffBase,
+       factor = factor ?? AppConstants.backoffFactor,
+       cap = cap ?? AppConstants.backoffCap,
+       _random = random ?? Random();
 
   /// [attempt] is 1-indexed (the first failure -> attempt=1).
   Duration nextDelay(int attempt) {

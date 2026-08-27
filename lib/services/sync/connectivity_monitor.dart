@@ -7,7 +7,7 @@ class ConnectivityMonitor {
   final Connectivity _connectivity;
 
   ConnectivityMonitor({Connectivity? connectivity})
-      : _connectivity = connectivity ?? Connectivity();
+    : _connectivity = connectivity ?? Connectivity();
 
   Future<bool> isOnlineNow() async {
     final results = await _connectivity.checkConnectivity();

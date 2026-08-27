@@ -32,12 +32,21 @@ class ExpandableSettingRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.hairline))),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.hairline)),
+            ),
             child: Row(
               children: [
                 Expanded(
                   flex: 3,
-                  child: Text(title, style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.ink)),
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      color: AppColors.ink,
+                    ),
+                  ),
                 ),
                 Expanded(
                   flex: 4,
@@ -50,17 +59,27 @@ class ExpandableSettingRow extends StatelessWidget {
                   child: Text(
                     summary,
                     textAlign: TextAlign.right,
-                    overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                    overflow: expanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
                     maxLines: expanded ? null : 1,
                     softWrap: expanded,
-                    style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: AppColors.inkFaint),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      color: AppColors.inkFaint,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 AnimatedRotation(
                   turns: expanded ? 0.5 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.inkFainter),
+                  child: const Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 18,
+                    color: AppColors.inkFainter,
+                  ),
                 ),
               ],
             ),
@@ -72,7 +91,11 @@ class ExpandableSettingRow extends StatelessWidget {
               ? Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.hairline))),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: AppColors.hairline),
+                    ),
+                  ),
                   child: child,
                 )
               : const SizedBox.shrink(),

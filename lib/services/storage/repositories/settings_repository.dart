@@ -29,10 +29,16 @@ class SettingsRepository {
   /// Self-heal on read so existing users don't silently get locked out of
   /// capturing (`0 >= 0` would block every photo).
   SettingsEntity _normalized(SettingsEntity settings) {
+    var dirty = false;
     if (settings.maxPhotosPerDay < 1) {
       settings.maxPhotosPerDay = 1;
-      _box.put(settings);
+      dirty = true;
     }
+    if (settings.appLockGracePeriodMinutes < 1) {
+      settings.appLockGracePeriodMinutes = 2;
+      dirty = true;
+    }
+    if (dirty) _box.put(settings);
     return settings;
   }
 

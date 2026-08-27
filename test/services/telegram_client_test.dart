@@ -28,11 +28,16 @@ class _ScriptedAdapter implements HttpClientAdapter {
   ) async {
     requestedPaths.add(options.path);
     if (_index >= _script.length) {
-      throw StateError('No more scripted responses (requested ${options.path})');
+      throw StateError(
+        'No more scripted responses (requested ${options.path})',
+      );
     }
     final next = _script[_index++];
     if (next.networkError) {
-      throw DioException(requestOptions: options, message: 'simulated network failure');
+      throw DioException(
+        requestOptions: options,
+        message: 'simulated network failure',
+      );
     }
     final bodyBytes = utf8.encode(jsonEncode(next.body));
     return ResponseBody.fromBytes(
@@ -55,9 +60,9 @@ class _ScriptedResponse {
 
   _ScriptedResponse(this.statusCode, this.body) : networkError = false;
   _ScriptedResponse.networkFailure()
-      : statusCode = 0,
-        body = const {},
-        networkError = true;
+    : statusCode = 0,
+      body = const {},
+      networkError = true;
 }
 
 TelegramClient _clientWith(List<_ScriptedResponse> script) {
@@ -96,7 +101,10 @@ void main() {
       ]);
       final api = TelegramApi(client);
 
-      expect(() => api.getMe('bad-token'), throwsA(isA<TelegramAuthException>()));
+      expect(
+        () => api.getMe('bad-token'),
+        throwsA(isA<TelegramAuthException>()),
+      );
     });
   });
 
@@ -126,50 +134,61 @@ void main() {
   });
 
   group('retry/backoff behavior', () {
-    test('retries a 429 and succeeds once retry_after has been honored', () async {
-      final client = _clientWith([
-        _ScriptedResponse(200, {
-          'ok': false,
-          'error_code': 429,
-          'description': 'Too Many Requests',
-          'parameters': {'retry_after': 0}, // 0s so the test stays fast
-        }),
-        _ScriptedResponse(200, {
-          'ok': true,
-          'result': {'id': 1, 'is_bot': true, 'first_name': 'Bot'},
-        }),
-      ]);
-      final api = TelegramApi(client);
+    test(
+      'retries a 429 and succeeds once retry_after has been honored',
+      () async {
+        final client = _clientWith([
+          _ScriptedResponse(200, {
+            'ok': false,
+            'error_code': 429,
+            'description': 'Too Many Requests',
+            'parameters': {'retry_after': 0}, // 0s so the test stays fast
+          }),
+          _ScriptedResponse(200, {
+            'ok': true,
+            'result': {'id': 1, 'is_bot': true, 'first_name': 'Bot'},
+          }),
+        ]);
+        final api = TelegramApi(client);
 
-      final user = await api.getMe('fake-token');
-      expect(user.id, 1);
-    });
+        final user = await api.getMe('fake-token');
+        expect(user.id, 1);
+      },
+    );
 
-    test('retries a transient network failure under backoff then succeeds', () async {
-      final client = _clientWith([
-        _ScriptedResponse.networkFailure(),
-        _ScriptedResponse(200, {
-          'ok': true,
-          'result': {'id': 7, 'is_bot': true, 'first_name': 'Bot'},
-        }),
-      ]);
-      final api = TelegramApi(client);
+    test(
+      'retries a transient network failure under backoff then succeeds',
+      () async {
+        final client = _clientWith([
+          _ScriptedResponse.networkFailure(),
+          _ScriptedResponse(200, {
+            'ok': true,
+            'result': {'id': 7, 'is_bot': true, 'first_name': 'Bot'},
+          }),
+        ]);
+        final api = TelegramApi(client);
 
-      final user = await api.getMe('fake-token');
-      expect(user.id, 7);
-    });
+        final user = await api.getMe('fake-token');
+        expect(user.id, 7);
+      },
+    );
 
-    test('gives up after exhausting max attempts on repeated network failures',
-        () async {
-      final client = _clientWith([
-        _ScriptedResponse.networkFailure(),
-        _ScriptedResponse.networkFailure(),
-        _ScriptedResponse.networkFailure(),
-      ]);
-      final api = TelegramApi(client);
+    test(
+      'gives up after exhausting max attempts on repeated network failures',
+      () async {
+        final client = _clientWith([
+          _ScriptedResponse.networkFailure(),
+          _ScriptedResponse.networkFailure(),
+          _ScriptedResponse.networkFailure(),
+        ]);
+        final api = TelegramApi(client);
 
-      expect(() => api.getMe('fake-token'), throwsA(isA<TelegramNetworkException>()));
-    });
+        expect(
+          () => api.getMe('fake-token'),
+          throwsA(isA<TelegramNetworkException>()),
+        );
+      },
+    );
   });
 
   group('sendDocument', () {

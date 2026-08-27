@@ -17,7 +17,9 @@ class LockRuleEditor extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appNotifierProvider);
     final notifier = ref.read(appNotifierProvider.notifier);
-    final selectedIndex = LockRuleType.values.indexWhere((t) => t.snapshotValue == state.lockRuleType);
+    final selectedIndex = LockRuleType.values.indexWhere(
+      (t) => t.snapshotValue == state.lockRuleType,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

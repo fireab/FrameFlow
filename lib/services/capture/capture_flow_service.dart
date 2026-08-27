@@ -38,18 +38,20 @@ class CaptureFlowService {
     required WorkoutLogRepository workoutLogRepository,
     required UnlockRuleEngine unlockRuleEngine,
     required this.enqueueForSync,
-  })  : _compressor = compressor,
-        _crypto = crypto,
-        _photoRepository = photoRepository,
-        _settingsRepository = settingsRepository,
-        _workoutLogRepository = workoutLogRepository,
-        _unlockRuleEngine = unlockRuleEngine;
+  }) : _compressor = compressor,
+       _crypto = crypto,
+       _photoRepository = photoRepository,
+       _settingsRepository = settingsRepository,
+       _workoutLogRepository = workoutLogRepository,
+       _unlockRuleEngine = unlockRuleEngine;
 
   Future<PhotoEntity> captureAndQueue(Uint8List rawBytes) async {
     final settingsBeforeCapture = _settingsRepository.getOrCreate();
     final capturedToday = _photoRepository.countCapturedOn(DateTime.now());
     if (capturedToday >= settingsBeforeCapture.maxPhotosPerDay) {
-      throw DailyPhotoLimitReachedException(settingsBeforeCapture.maxPhotosPerDay);
+      throw DailyPhotoLimitReachedException(
+        settingsBeforeCapture.maxPhotosPerDay,
+      );
     }
 
     final compressed = await _compressor.compressUnderLimit(rawBytes);
@@ -61,14 +63,17 @@ class CaptureFlowService {
 
     final settings = _settingsRepository.getOrCreate();
     final workoutCount = _workoutLogRepository.currentCount();
-    final unlockDate =
-        _unlockRuleEngine.computeUnlockDate(capturedAt: capturedAt, settings: settings);
+    final unlockDate = _unlockRuleEngine.computeUnlockDate(
+      capturedAt: capturedAt,
+      settings: settings,
+    );
 
     final notificationId = settings.nextNotificationId;
     settings.nextNotificationId += 1;
     await _settingsRepository.save(settings);
 
-    final isMilestone = settings.lockRuleType == LockRuleType.milestone.snapshotValue;
+    final isMilestone =
+        settings.lockRuleType == LockRuleType.milestone.snapshotValue;
 
     final photo = PhotoEntity(
       localPath: localPath,
@@ -76,8 +81,9 @@ class CaptureFlowService {
       unlockDate: unlockDate,
       workoutCountAtCapture: workoutCount,
       lockRuleTypeSnapshot: settings.lockRuleType,
-      milestoneThresholdSnapshot:
-          isMilestone ? settings.lockRuleMilestoneThreshold : null,
+      milestoneThresholdSnapshot: isMilestone
+          ? settings.lockRuleMilestoneThreshold
+          : null,
       notificationId: notificationId,
     );
 

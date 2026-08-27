@@ -17,10 +17,13 @@ class GalleryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(appNotifierProvider.notifier);
     final toast = ref.watch(appNotifierProvider.select((s) => s.toast));
-    final currentWorkoutCount = ref.watch(workoutCountProvider).valueOrNull ?? 0;
+    final currentWorkoutCount =
+        ref.watch(workoutCountProvider).valueOrNull ?? 0;
     final firstCaptureAt = photos.isEmpty
         ? DateTime.now()
-        : photos.map((p) => p.capturedAt).reduce((a, b) => a.isBefore(b) ? a : b);
+        : photos
+              .map((p) => p.capturedAt)
+              .reduce((a, b) => a.isBefore(b) ? a : b);
     final unlocked = unlockedPhotos(photos);
 
     return Stack(
@@ -44,14 +47,18 @@ class GalleryView extends ConsumerWidget {
               onTapUnlocked: photo.isLocked
                   ? null
                   : () {
-                      final unlockedIndex = unlocked.indexWhere((p) => p.id == photo.id);
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => PhotoViewerScreen(
-                          photos: unlocked,
-                          initialIndex: unlockedIndex < 0 ? 0 : unlockedIndex,
-                          firstCaptureAt: firstCaptureAt,
+                      final unlockedIndex = unlocked.indexWhere(
+                        (p) => p.id == photo.id,
+                      );
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => PhotoViewerScreen(
+                            photos: unlocked,
+                            initialIndex: unlockedIndex < 0 ? 0 : unlockedIndex,
+                            firstCaptureAt: firstCaptureAt,
+                          ),
                         ),
-                      ));
+                      );
                     },
             );
           },

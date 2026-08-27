@@ -20,14 +20,23 @@ class SlideshowView extends ConsumerWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 60, horizontal: 22),
         child: Center(
-          child: Text('No unlocked photos yet.', style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.inkFaint)),
+          child: Text(
+            'No unlocked photos yet.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              color: AppColors.inkFaint,
+            ),
+          ),
         ),
       );
     }
 
     final state = ref.watch(appNotifierProvider);
     final notifier = ref.read(appNotifierProvider.notifier);
-    final firstCaptureAt = photos.map((p) => p.capturedAt).reduce((a, b) => a.isBefore(b) ? a : b);
+    final firstCaptureAt = photos
+        .map((p) => p.capturedAt)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
     final index = state.slideIndex % unlocked.length;
     final photo = unlocked[index];
 
@@ -50,12 +59,20 @@ class SlideshowView extends ConsumerWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, AppColors.ink.withValues(alpha: 0.55)],
+                        colors: [
+                          Colors.transparent,
+                          AppColors.ink.withValues(alpha: 0.55),
+                        ],
                       ),
                     ),
                     child: Text(
                       dayLabel(photo, firstCaptureAt),
-                      style: const TextStyle(fontFamily: 'Sora', fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+                      style: const TextStyle(
+                        fontFamily: 'Sora',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
@@ -66,24 +83,38 @@ class SlideshowView extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _RoundIconButton(icon: Icons.chevron_left, onTap: () => notifier.prevSlide(unlocked.length)),
+              _RoundIconButton(
+                icon: Icons.chevron_left,
+                onTap: () => notifier.prevSlide(unlocked.length),
+              ),
               const SizedBox(width: 20),
               GestureDetector(
                 onTap: () => notifier.toggleAutoplay(unlocked.length),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: state.autoplay ? AppColors.panel : AppColors.accent,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     state.autoplay ? 'Pause' : 'Play',
-                    style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: state.autoplay ? AppColors.ink : Colors.white),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: state.autoplay ? AppColors.ink : Colors.white,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 20),
-              _RoundIconButton(icon: Icons.chevron_right, onTap: () => notifier.nextSlide(unlocked.length)),
+              _RoundIconButton(
+                icon: Icons.chevron_right,
+                onTap: () => notifier.nextSlide(unlocked.length),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -122,7 +153,10 @@ class _RoundIconButton extends StatelessWidget {
       child: Container(
         width: 38,
         height: 38,
-        decoration: const BoxDecoration(color: AppColors.panel, shape: BoxShape.circle),
+        decoration: const BoxDecoration(
+          color: AppColors.panel,
+          shape: BoxShape.circle,
+        ),
         child: Icon(icon, size: 18, color: AppColors.ink),
       ),
     );

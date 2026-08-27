@@ -19,7 +19,10 @@ class WorkoutCheckinButton extends ConsumerWidget {
       onTap: () {
         notifier.logWorkout();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Workout logged'), duration: Duration(seconds: 1)),
+          const SnackBar(
+            content: Text('Workout logged'),
+            duration: Duration(seconds: 1),
+          ),
         );
       },
       child: Container(
@@ -33,7 +36,15 @@ class WorkoutCheckinButton extends ConsumerWidget {
           children: [
             Icon(Icons.fitness_center, size: 14, color: AppColors.accent),
             SizedBox(width: 6),
-            Text('I worked out', style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            Text(
+              'I worked out',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
           ],
         ),
       ),

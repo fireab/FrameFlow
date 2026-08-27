@@ -46,9 +46,24 @@ class _BottomNav extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            _NavItem(label: 'Timeline', icon: Icons.timeline, active: current == MainTab.timeline, onTap: () => onSelect(MainTab.timeline)),
-            _NavItem(label: 'Camera', icon: Icons.camera_alt, active: current == MainTab.camera, onTap: () => onSelect(MainTab.camera)),
-            _NavItem(label: 'Settings', icon: Icons.settings, active: current == MainTab.settings, onTap: () => onSelect(MainTab.settings)),
+            _NavItem(
+              label: 'Timeline',
+              icon: Icons.timeline,
+              active: current == MainTab.timeline,
+              onTap: () => onSelect(MainTab.timeline),
+            ),
+            _NavItem(
+              label: 'Camera',
+              icon: Icons.camera_alt,
+              active: current == MainTab.camera,
+              onTap: () => onSelect(MainTab.camera),
+            ),
+            _NavItem(
+              label: 'Settings',
+              icon: Icons.settings,
+              active: current == MainTab.settings,
+              onTap: () => onSelect(MainTab.settings),
+            ),
           ],
         ),
       ),
@@ -62,7 +77,12 @@ class _NavItem extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
 
-  const _NavItem({required this.label, required this.icon, required this.active, required this.onTap});
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +98,15 @@ class _NavItem extends StatelessWidget {
             children: [
               Icon(icon, size: 22, color: color),
               const SizedBox(height: 5),
-              Text(label, style: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ],
           ),
         ),

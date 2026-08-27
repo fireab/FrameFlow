@@ -11,8 +11,18 @@ import '../../state/providers.dart';
 import 'activity_calendar_data.dart';
 
 const List<String> _monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 const List<String> _weekdayHeaderLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -20,31 +30,45 @@ class ActivityCalendarScreen extends ConsumerStatefulWidget {
   const ActivityCalendarScreen({super.key});
 
   @override
-  ConsumerState<ActivityCalendarScreen> createState() => _ActivityCalendarScreenState();
+  ConsumerState<ActivityCalendarScreen> createState() =>
+      _ActivityCalendarScreenState();
 }
 
-class _ActivityCalendarScreenState extends ConsumerState<ActivityCalendarScreen> {
-  late DateTime _displayedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+class _ActivityCalendarScreenState
+    extends ConsumerState<ActivityCalendarScreen> {
+  late DateTime _displayedMonth = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+  );
   bool _forward = true;
 
   void _goPrevMonth() {
     setState(() {
       _forward = false;
-      _displayedMonth = DateTime(_displayedMonth.year, _displayedMonth.month - 1);
+      _displayedMonth = DateTime(
+        _displayedMonth.year,
+        _displayedMonth.month - 1,
+      );
     });
   }
 
   void _goNextMonth() {
     setState(() {
       _forward = true;
-      _displayedMonth = DateTime(_displayedMonth.year, _displayedMonth.month + 1);
+      _displayedMonth = DateTime(
+        _displayedMonth.year,
+        _displayedMonth.month + 1,
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final photos = ref.watch(photosProvider).valueOrNull ?? const <PhotoEntity>[];
-    final workoutLogs = ref.watch(workoutLogsProvider).valueOrNull ?? const <WorkoutLogEntity>[];
+    final photos =
+        ref.watch(photosProvider).valueOrNull ?? const <PhotoEntity>[];
+    final workoutLogs =
+        ref.watch(workoutLogsProvider).valueOrNull ??
+        const <WorkoutLogEntity>[];
     final settings = ref.watch(settingsProvider).valueOrNull;
 
     return Scaffold(
@@ -59,7 +83,11 @@ class _ActivityCalendarScreenState extends ConsumerState<ActivityCalendarScreen>
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                _MonthHeader(month: _displayedMonth, onPrev: _goPrevMonth, onNext: _goNextMonth),
+                _MonthHeader(
+                  month: _displayedMonth,
+                  onPrev: _goPrevMonth,
+                  onNext: _goNextMonth,
+                ),
                 Expanded(
                   child: ClipRect(
                     child: AnimatedSwitcher(
@@ -73,7 +101,10 @@ class _ActivityCalendarScreenState extends ConsumerState<ActivityCalendarScreen>
                         ).animate(animation);
                         return SlideTransition(
                           position: offset,
-                          child: FadeTransition(opacity: animation, child: child),
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
                         );
                       },
                       child: SingleChildScrollView(
@@ -81,9 +112,18 @@ class _ActivityCalendarScreenState extends ConsumerState<ActivityCalendarScreen>
                         padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
                         child: Column(
                           children: [
-                            _MonthStatsRow(month: _displayedMonth, photos: photos, workoutLogs: workoutLogs),
+                            _MonthStatsRow(
+                              month: _displayedMonth,
+                              photos: photos,
+                              workoutLogs: workoutLogs,
+                            ),
                             const SizedBox(height: AppSpacing.screenH),
-                            _CalendarGrid(month: _displayedMonth, photos: photos, workoutLogs: workoutLogs, settings: settings),
+                            _CalendarGrid(
+                              month: _displayedMonth,
+                              photos: photos,
+                              workoutLogs: workoutLogs,
+                              settings: settings,
+                            ),
                             const SizedBox(height: AppSpacing.screenH),
                             const _Legend(),
                           ],
@@ -103,7 +143,11 @@ class _MonthHeader extends StatelessWidget {
   final VoidCallback onPrev;
   final VoidCallback onNext;
 
-  const _MonthHeader({required this.month, required this.onPrev, required this.onNext});
+  const _MonthHeader({
+    required this.month,
+    required this.onPrev,
+    required this.onNext,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +157,10 @@ class _MonthHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _NavButton(icon: Icons.chevron_left, onTap: onPrev),
-          Text('${_monthNames[month.month - 1]} ${month.year}', style: AppTextStyles.stepTitle),
+          Text(
+            '${_monthNames[month.month - 1]} ${month.year}',
+            style: AppTextStyles.stepTitle,
+          ),
           _NavButton(icon: Icons.chevron_right, onTap: onNext),
         ],
       ),
@@ -134,7 +181,10 @@ class _NavButton extends StatelessWidget {
       child: Container(
         width: 32,
         height: 32,
-        decoration: const BoxDecoration(color: AppColors.panel, shape: BoxShape.circle),
+        decoration: const BoxDecoration(
+          color: AppColors.panel,
+          shape: BoxShape.circle,
+        ),
         child: Icon(icon, size: 18, color: AppColors.ink),
       ),
     );
@@ -146,25 +196,58 @@ class _MonthStatsRow extends StatelessWidget {
   final List<PhotoEntity> photos;
   final List<WorkoutLogEntity> workoutLogs;
 
-  const _MonthStatsRow({required this.month, required this.photos, required this.workoutLogs});
+  const _MonthStatsRow({
+    required this.month,
+    required this.photos,
+    required this.workoutLogs,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final workoutsThisMonth = workoutLogs.where((w) => w.loggedAt.year == month.year && w.loggedAt.month == month.month).length;
-    final photosThisMonth = photos.where((p) => p.capturedAt.year == month.year && p.capturedAt.month == month.month).length;
+    final workoutsThisMonth = workoutLogs
+        .where(
+          (w) =>
+              w.loggedAt.year == month.year && w.loggedAt.month == month.month,
+        )
+        .length;
+    final photosThisMonth = photos
+        .where(
+          (p) =>
+              p.capturedAt.year == month.year &&
+              p.capturedAt.month == month.month,
+        )
+        .length;
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppSpacing.radiusXxl),
-        boxShadow: [BoxShadow(color: AppColors.ink.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1))],
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.06),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Expanded(child: _StatColumn(value: '$workoutsThisMonth', label: 'workouts', color: AppColors.accent)),
+          Expanded(
+            child: _StatColumn(
+              value: '$workoutsThisMonth',
+              label: 'workouts',
+              color: AppColors.accent,
+            ),
+          ),
           Container(width: 1, height: 32, color: AppColors.hairline),
-          Expanded(child: _StatColumn(value: '$photosThisMonth', label: 'photos', color: AppColors.info)),
+          Expanded(
+            child: _StatColumn(
+              value: '$photosThisMonth',
+              label: 'photos',
+              color: AppColors.info,
+            ),
+          ),
         ],
       ),
     );
@@ -176,15 +259,34 @@ class _StatColumn extends StatelessWidget {
   final String label;
   final Color color;
 
-  const _StatColumn({required this.value, required this.label, required this.color});
+  const _StatColumn({
+    required this.value,
+    required this.label,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value, style: TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700, color: color)),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Sora',
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: AppColors.inkFaint)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            color: AppColors.inkFaint,
+          ),
+        ),
       ],
     );
   }
@@ -196,7 +298,12 @@ class _CalendarGrid extends StatelessWidget {
   final List<WorkoutLogEntity> workoutLogs;
   final SettingsEntity settings;
 
-  const _CalendarGrid({required this.month, required this.photos, required this.workoutLogs, required this.settings});
+  const _CalendarGrid({
+    required this.month,
+    required this.photos,
+    required this.workoutLogs,
+    required this.settings,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -205,16 +312,31 @@ class _CalendarGrid extends StatelessWidget {
     // Dart's DateTime.weekday is 1=Monday..7=Sunday; our grid starts on
     // Sunday, so Sunday needs 0 leading blanks, everything else is its
     // own weekday number.
-    final leadingBlanks = firstOfMonth.weekday == DateTime.sunday ? 0 : firstOfMonth.weekday;
+    final leadingBlanks = firstOfMonth.weekday == DateTime.sunday
+        ? 0
+        : firstOfMonth.weekday;
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    final workoutDays = workoutLogs.map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day)).toSet();
-    final photoDays = photos.map((p) => DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day)).toSet();
+    final workoutDays = workoutLogs
+        .map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day))
+        .toSet();
+    final photoDays = photos
+        .map(
+          (p) =>
+              DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day),
+        )
+        .toSet();
     final unlockDays = photos
         .where((p) => p.unlockDate != null)
-        .map((p) => DateTime(p.unlockDate!.year, p.unlockDate!.month, p.unlockDate!.day))
+        .map(
+          (p) => DateTime(
+            p.unlockDate!.year,
+            p.unlockDate!.month,
+            p.unlockDate!.day,
+          ),
+        )
         .toSet();
 
     final trackingStartedAt = resolveTrackingStart(
@@ -231,7 +353,15 @@ class _CalendarGrid extends StatelessWidget {
             for (final label in _weekdayHeaderLabels)
               Expanded(
                 child: Center(
-                  child: Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.inkFainter)),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.inkFainter,
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -240,7 +370,9 @@ class _CalendarGrid extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+          ),
           itemCount: leadingBlanks + daysInMonth,
           itemBuilder: (context, index) {
             if (index < leadingBlanks) return const SizedBox.shrink();
@@ -258,7 +390,12 @@ class _CalendarGrid extends StatelessWidget {
               hasPhoto: photoDays.contains(day),
             );
 
-            return _DayCell(dayNumber: dayNumber, activity: activity, isToday: day == today, isUnlockDay: unlockDays.contains(day));
+            return _DayCell(
+              dayNumber: dayNumber,
+              activity: activity,
+              isToday: day == today,
+              isUnlockDay: unlockDays.contains(day),
+            );
           },
         ),
       ],
@@ -274,7 +411,12 @@ class _DayCell extends StatelessWidget {
   final bool isToday;
   final bool isUnlockDay;
 
-  const _DayCell({required this.dayNumber, required this.activity, required this.isToday, required this.isUnlockDay});
+  const _DayCell({
+    required this.dayNumber,
+    required this.activity,
+    required this.isToday,
+    required this.isUnlockDay,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +425,9 @@ class _DayCell extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: isUnlockDay ? _unlockAmber.withValues(alpha: 0.14) : null,
-        border: isToday ? Border.all(color: AppColors.accent, width: 1.5) : null,
+        border: isToday
+            ? Border.all(color: AppColors.accent, width: 1.5)
+            : null,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -309,7 +453,13 @@ class _DayCell extends StatelessWidget {
           const SizedBox(height: 2),
           SizedBox(
             height: 9,
-            child: isUnlockDay ? const Icon(Icons.lock_open_rounded, size: 9, color: _unlockAmber) : null,
+            child: isUnlockDay
+                ? const Icon(
+                    Icons.lock_open_rounded,
+                    size: 9,
+                    color: _unlockAmber,
+                  )
+                : null,
           ),
           const SizedBox(height: 2),
         ],
@@ -331,15 +481,29 @@ class _ActivityDot extends StatelessWidget {
       case DayActivityLevel.none:
         return const SizedBox(width: size, height: size);
       case DayActivityLevel.done:
-        return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+        );
       case DayActivityLevel.expected:
         return Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 1)),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: color, width: 1),
+          ),
         );
       case DayActivityLevel.missed:
-        return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.25)));
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withValues(alpha: 0.25),
+          ),
+        );
     }
   }
 }
@@ -351,34 +515,78 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppSpacing.radiusXxl)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXxl),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(child: _LegendRow(level: DayActivityLevel.done, color: AppColors.accent, label: 'Worked out')),
-              Expanded(child: _LegendRow(level: DayActivityLevel.done, color: AppColors.info, label: 'Photo taken')),
+              Expanded(
+                child: _LegendRow(
+                  level: DayActivityLevel.done,
+                  color: AppColors.accent,
+                  label: 'Worked out',
+                ),
+              ),
+              Expanded(
+                child: _LegendRow(
+                  level: DayActivityLevel.done,
+                  color: AppColors.info,
+                  label: 'Photo taken',
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: _LegendRow(level: DayActivityLevel.expected, color: AppColors.accent, label: 'Gym expected')),
-              Expanded(child: _LegendRow(level: DayActivityLevel.expected, color: AppColors.info, label: 'Photo expected')),
+              Expanded(
+                child: _LegendRow(
+                  level: DayActivityLevel.expected,
+                  color: AppColors.accent,
+                  label: 'Gym expected',
+                ),
+              ),
+              Expanded(
+                child: _LegendRow(
+                  level: DayActivityLevel.expected,
+                  color: AppColors.info,
+                  label: 'Photo expected',
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: _LegendRow(level: DayActivityLevel.missed, color: AppColors.accent, label: 'Missed')),
+              Expanded(
+                child: _LegendRow(
+                  level: DayActivityLevel.missed,
+                  color: AppColors.accent,
+                  label: 'Missed',
+                ),
+              ),
               const Expanded(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.lock_open_rounded, size: 12, color: _unlockAmber),
+                    Icon(
+                      Icons.lock_open_rounded,
+                      size: 12,
+                      color: _unlockAmber,
+                    ),
                     SizedBox(width: 8),
-                    Text('Photo unlocked', style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.ink)),
+                    Text(
+                      'Photo unlocked',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: AppColors.ink,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -395,7 +603,11 @@ class _LegendRow extends StatelessWidget {
   final Color color;
   final String label;
 
-  const _LegendRow({required this.level, required this.color, required this.label});
+  const _LegendRow({
+    required this.level,
+    required this.color,
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -404,7 +616,14 @@ class _LegendRow extends StatelessWidget {
       children: [
         _ActivityDot(level: level, color: color),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.ink)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12.5,
+            color: AppColors.ink,
+          ),
+        ),
       ],
     );
   }

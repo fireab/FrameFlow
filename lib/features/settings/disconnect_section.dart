@@ -10,25 +10,43 @@ class DisconnectSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final confirming = ref.watch(appNotifierProvider.select((s) => s.disconnectConfirming));
+    final confirming = ref.watch(
+      appNotifierProvider.select((s) => s.disconnectConfirming),
+    );
     final notifier = ref.read(appNotifierProvider.notifier);
 
     if (!confirming) {
       return GestureDetector(
         onTap: notifier.requestDisconnect,
-        child: const Text('Disconnect Telegram', style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.danger)),
+        child: const Text(
+          'Disconnect Telegram',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.danger,
+          ),
+        ),
       );
     }
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.panel, borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
+      decoration: BoxDecoration(
+        color: AppColors.panel,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             "Remove this device's connection? Your locked photos remain safely in Telegram.",
-            style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: AppColors.ink, height: 1.5),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              color: AppColors.ink,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -39,8 +57,19 @@ class DisconnectSection extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
-                    child: const Text('Cancel', style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -51,8 +80,19 @@ class DisconnectSection extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
-                    child: const Text('Disconnect', style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: const Text(
+                      'Disconnect',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),

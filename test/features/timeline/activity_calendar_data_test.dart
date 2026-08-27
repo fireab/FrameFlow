@@ -85,32 +85,38 @@ void main() {
       expect(progress.percent, 50);
     });
 
-    test('days before trackingStartedAt are excluded even if within this month', () {
-      final progress = computeMonthlyProgress(
-        today: wednesday,
-        trackingStartedAt: tuesday, // Monday predates tracking
-        gymWeekdays: weekdaysOnly([DateTime.monday, DateTime.wednesday]),
-        photoWeekdays: weekdaysOnly([]),
-        workoutDays: {monday, wednesday},
-        photoDays: {},
-      );
-      // Monday is scheduled and done, but happened before tracking started.
-      expect(progress.totalScheduledDays, 1);
-      expect(progress.earnedPoints, 1.0);
-    });
+    test(
+      'days before trackingStartedAt are excluded even if within this month',
+      () {
+        final progress = computeMonthlyProgress(
+          today: wednesday,
+          trackingStartedAt: tuesday, // Monday predates tracking
+          gymWeekdays: weekdaysOnly([DateTime.monday, DateTime.wednesday]),
+          photoWeekdays: weekdaysOnly([]),
+          workoutDays: {monday, wednesday},
+          photoDays: {},
+        );
+        // Monday is scheduled and done, but happened before tracking started.
+        expect(progress.totalScheduledDays, 1);
+        expect(progress.earnedPoints, 1.0);
+      },
+    );
 
-    test('zero scheduled days yields a zero fraction rather than dividing by zero', () {
-      final progress = computeMonthlyProgress(
-        today: monday,
-        trackingStartedAt: monday,
-        gymWeekdays: weekdaysOnly([]),
-        photoWeekdays: weekdaysOnly([]),
-        workoutDays: {},
-        photoDays: {},
-      );
-      expect(progress.totalScheduledDays, 0);
-      expect(progress.fraction, 0.0);
-    });
+    test(
+      'zero scheduled days yields a zero fraction rather than dividing by zero',
+      () {
+        final progress = computeMonthlyProgress(
+          today: monday,
+          trackingStartedAt: monday,
+          gymWeekdays: weekdaysOnly([]),
+          photoWeekdays: weekdaysOnly([]),
+          workoutDays: {},
+          photoDays: {},
+        );
+        expect(progress.totalScheduledDays, 0);
+        expect(progress.fraction, 0.0);
+      },
+    );
   });
 
   group('resolveTrackingStart', () {
@@ -125,15 +131,18 @@ void main() {
       expect(resolved, tuesday);
     });
 
-    test('falls back to the earliest activity when trackingStartedAt is null', () {
-      final resolved = resolveTrackingStart(
-        trackingStartedAt: null,
-        workoutDays: [wednesday],
-        photoDays: [monday],
-        today: wednesday,
-      );
-      expect(resolved, monday);
-    });
+    test(
+      'falls back to the earliest activity when trackingStartedAt is null',
+      () {
+        final resolved = resolveTrackingStart(
+          trackingStartedAt: null,
+          workoutDays: [wednesday],
+          photoDays: [monday],
+          today: wednesday,
+        );
+        expect(resolved, monday);
+      },
+    );
 
     test('falls back to today when there is no signal at all', () {
       final resolved = resolveTrackingStart(

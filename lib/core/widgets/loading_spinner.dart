@@ -6,7 +6,11 @@ class LoadingSpinner extends StatelessWidget {
   final double size;
   final Color color;
 
-  const LoadingSpinner({super.key, this.size = 14, this.color = AppColors.accent});
+  const LoadingSpinner({
+    super.key,
+    this.size = 14,
+    this.color = AppColors.accent,
+  });
 
   @override
   Widget build(BuildContext context) {
