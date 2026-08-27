@@ -32,9 +32,10 @@ Start with the high-level flow overview, then go as deep as you need:
 11. [`11-app-lock.md`](11-app-lock.md) — the offline PIN gate, why it's structurally separate from the encryption key, and forgot-PIN recovery
 12. [`12-weight-tracker.md`](12-weight-tracker.md) — the body-weight log: data model, hand-rolled chart, and its own backup wiring
 13. [`13-workout-checkin.md`](13-workout-checkin.md) — the one-check-in-per-day rule, the 15-minute undo window, and why it's a correctness fix, not just UX
+14. [`14-photo-export.md`](14-photo-export.md) — downloading an unlocked photo (single or all-at-once) to the device's own gallery, and why that's a deliberate exception to "decrypted bytes never touch disk"
 
-The high-level doc (0) and the deep-dive docs (1–13) cover the same ground
-from opposite directions — read 0 for "what happens," read 1–13 for "how it
+The high-level doc (0) and the deep-dive docs (1–14) cover the same ground
+from opposite directions — read 0 for "what happens," read 1–14 for "how it
 actually works underneath."
 
 ## Source of truth

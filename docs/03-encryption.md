@@ -68,15 +68,19 @@ with a clear `FormatException` rather than a confusing crypto error.
 ## When decryption happens (exactly two call sites)
 
 1. **Per photo, on demand when actually viewed** —
-   `UnlockedPhotoImage._load()` (`lib/features/timeline/unlocked_photo_image.dart`).
-   Only ever invoked for a photo that's already unlocked; a locked photo's
-   bytes are never fetched or decrypted at all (this is the actual
-   enforcement mechanism behind "locked photos can't be peeked at" — not a
-   UI-only blur). Decrypted bytes are cached in an in-memory
-   `Map<int, Uint8List>` keyed by photo id so re-viewing the same photo
-   doesn't re-decrypt it, but that cache has **no eviction** — it grows for
-   the life of the app process. Fine at normal usage scale; would need a
-   size cap if it ever mattered at much larger scale.
+   `loadDecryptedPhotoBytes()` (`lib/features/timeline/unlocked_photo_image.dart`),
+   called both by `UnlockedPhotoImage` (the widget that renders a photo)
+   and by the gallery-export actions (see
+   [`14-photo-export.md`](14-photo-export.md)) so exporting a photo that's
+   already on-screen doesn't decrypt it twice. Only ever invoked for a
+   photo that's already unlocked; a locked photo's bytes are never fetched
+   or decrypted at all (this is the actual enforcement mechanism behind
+   "locked photos can't be peeked at" — not a UI-only blur). Decrypted
+   bytes are cached in an in-memory `Map<int, Uint8List>` keyed by photo id
+   so re-viewing (or exporting) the same photo doesn't re-decrypt it, but
+   that cache has **no eviction** — it grows for the life of the app
+   process. Fine at normal usage scale; would need a size cap if it ever
+   mattered at much larger scale.
 2. **Once, for the whole backup blob, during restore** —
    `BackupService.restoreFromPinnedBackup()` calls
    `CryptoService.decryptWithExplicitKey(downloadedBytes, recoveryCodeKeyBytes)`.
@@ -84,6 +88,20 @@ with a clear `FormatException` rather than a confusing crypto error.
    secure storage — the user just typed it in as the Recovery Code, and it's
    only persisted to `SecureKeyStore` *after* decryption succeeds (see
    below).
+
+## The one deliberate exception: exporting to your gallery
+
+Everywhere else, decrypted bytes stay in memory only — never written to
+disk unencrypted. Choosing to download an unlocked photo to the device's
+own gallery (see [`14-photo-export.md`](14-photo-export.md)) is the single
+exception, and it's deliberate: the user already has full plaintext access
+to that specific photo on-screen at the moment they tap download, so
+handing a copy to their own gallery isn't a new exposure — it's the user
+choosing to take a copy outside FrameFlow's encrypted sandbox on purpose.
+Nothing about the encryption/lock model changes for it: the export path
+reuses the exact same `loadDecryptedPhotoBytes()` used for on-screen
+viewing, and locked photos are just as unreachable to it as to anything
+else.
 
 ## How a wrong Recovery Code is detected
 

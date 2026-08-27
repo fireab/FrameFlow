@@ -99,7 +99,7 @@ lib/
     onboarding/  main/  timeline/  camera/  settings/  schedule/  lock/  weight/
 
   services/                     // framework-agnostic — see the numbered docs for each subsystem
-    telegram/  crypto/  storage/  camera/  capture/  sync/  notifications/  backup/  lock/
+    telegram/  crypto/  storage/  camera/  capture/  sync/  notifications/  backup/  lock/  export/
 ```
 
 ## Design tokens
