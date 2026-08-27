@@ -82,7 +82,15 @@ use" is enough.
 
 `WeightEntryBackupItem` is included in `BackupPayload` alongside photos and
 workout logs — see [`06-backup-restore.md`](06-backup-restore.md) for the
-full payload shape and, importantly, **when** a backup actually runs: logging
-or deleting a weight entry triggers an immediate `runBackupIfDue()` call, the
-same as a workout check-in, rather than waiting for the next photo to
-happen to sync.
+full payload shape.
+
+Logging or deleting a weight entry doesn't push a backup immediately — it
+marks the pending backup "dirty" and the actual upload happens at the next
+real boundary: leaving the weight tracker screen, or the app being
+backgrounded, whichever comes first (`WeightTrackerScreen.dispose()` /
+`AppNotifier.handleAppLifecycleChange()`). See "Deferred flush for
+workout/weight" in [`06-backup-restore.md`](06-backup-restore.md) for the
+full design and why it's not just "upload on every tap" — in short, the
+local write is instant and never at risk either way; deferring just avoids
+firing a redundant full re-upload (and a possible race) for every keystroke
+of a session where you log a few entries in a row.

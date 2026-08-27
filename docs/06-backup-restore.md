@@ -93,30 +93,99 @@ included.
 ## When a backup runs
 
 `BackupService.runBackupIfDue()` (`lib/services/backup/backup_service.dart`)
-is called from three places:
+is called from three places — two immediate, one deferred:
 
-1. `SyncQueue.onBatchHadSuccess` — after any sync batch that uploaded at
-   least one photo.
-2. `UnlockRuleEngine.onMilestoneUnlocked` — immediately when a milestone
-   photo transitions from locked to unlocked (added specifically to close a
-   staleness gap; see [`07-unlock-rules.md`](07-unlock-rules.md)).
-3. **`AppNotifier.logWorkout()` / `logWeight()` / `deleteWeightEntry()`** —
-   fired directly, right after the local write, rather than waiting for
-   either of the above. **Why this exists:** before this was added, a
-   workout check-in or weight entry only reached the pinned backup whenever
-   the *next* photo happened to sync (or a milestone happened to unlock) —
-   which, on a day with no new photo, could be hours or simply never. Data
-   that was already safely written to the local ObjectBox store would still
-   be lost for good if the app's data got cleared (or the phone lost) inside
-   that window, since it had never actually left the device. Logging or
-   deleting either kind of entry now backs up immediately, closing that gap
-   the same way `onMilestoneUnlocked` already closed it for milestone
-   unlocks (see [`07-unlock-rules.md`](07-unlock-rules.md) for that original
-   fix — this is the same fix pattern applied everywhere else user data can
-   change outside a photo sync).
+1. **`SyncQueue.onBatchHadSuccess`** — immediately, after any sync batch that
+   uploaded at least one photo.
+2. **`UnlockRuleEngine.onMilestoneUnlocked`** — immediately, the moment a
+   milestone photo transitions from locked to unlocked (added specifically
+   to close a staleness gap; see [`07-unlock-rules.md`](07-unlock-rules.md)).
+3. **A deferred flush for workout check-ins and weight entries** — see
+   below. This one used to also call `runBackupIfDue()` immediately, right
+   after every single log/delete; that version shipped, then got replaced
+   by the deferred design once it became clear firing a full re-upload on
+   every tap was wasteful and, worse, could race with itself (see
+   "Concurrency" below).
 
 It no-ops silently if BYOT onboarding hasn't completed yet (no token/chat id
 in secure storage).
+
+### Deferred flush for workout/weight
+
+Logging or deleting a workout check-in or a weight entry does **not** call
+`runBackupIfDue()` directly. `AppNotifier` instead sets an in-memory flag:
+
+```dart
+bool _backupDirty = false;
+void _markBackupDirty() => _backupDirty = true;
+
+void flushBackupIfDirty() {
+  if (!_backupDirty) return;
+  _backupDirty = false;
+  unawaited(_backupService.runBackupIfDue());
+}
+```
+
+`flushBackupIfDirty()` is called from two real boundaries, whichever
+happens first:
+
+- **Leaving the weight tracker screen** — `WeightTrackerScreen`'s
+  `dispose()` (it's a `ConsumerStatefulWidget` specifically so it can hook
+  this).
+- **The app being backgrounded** — `AppNotifier.handleAppLifecycleChange()`
+  on `AppLifecycleState.paused`, the same lifecycle callback that already
+  drives the App Lock grace-period timer (see
+  [`11-app-lock.md`](11-app-lock.md)). This is what catches a workout
+  logged from the Timeline (which has no "leave this screen" moment of its
+  own the way the weight tracker does) as well as a weight entry logged
+  right before hitting the phone's home button instead of tapping back.
+
+**Why not upload on every tap:** the local ObjectBox write happens
+synchronously, before any of this — the data itself is never at risk
+either way. What changes is only *how soon the Telegram copy catches up*.
+Backing up on every single log/delete meant a burst of activity (logging
+weight, then immediately logging a workout) fired multiple overlapping full
+re-uploads for no benefit; deferring to a real boundary collapses a whole
+burst into one upload, at the point where the user has actually stepped
+away from editing.
+
+**The remaining edge case, and why it's acceptable:** if the app process is
+killed in the narrow window between a log/delete and the flush actually
+completing (rather than gracefully backgrounded), the in-memory
+`_backupDirty` flag doesn't survive — it resets on the next launch.
+`AppNotifier._bootstrap()` calls `runBackupIfDue()` unconditionally on every
+cold launch specifically to close this gap: the very next time the app is
+opened, everything gets backed up regardless of whether anything is
+flagged dirty. Worst case, the entry sits un-backed-up until the app is
+next opened — never lost locally, and this mirrors the same "eventually
+consistent, backstopped by the next natural checkpoint" guarantee the app
+already relies on for a failed photo upload.
+
+### Concurrency: backups are serialized, not raced
+
+Multiple triggers can decide to back up around the same moment — a photo
+finishing its sync batch at the same time a weight-screen flush fires, say.
+Two overlapping `_runBackup()` calls would both read the same
+`settings.lastBackupMessageId`, then each try to unpin/delete whatever the
+*other* one just pinned. `BackupService` guards against this by chaining
+every call onto the previous one instead of letting them run concurrently:
+
+```dart
+Future<void> _inFlight = Future.value();
+
+Future<void> runBackupIfDue() {
+  final next = _inFlight.catchError((_) {}).then((_) => _runBackup());
+  _inFlight = next;
+  return next;
+}
+```
+
+Every call still gets its own fresh backup (nothing is coalesced away or
+skipped) — they just never execute at the same time as one another. The
+`catchError((_) {})` on the previous link matters: without it, one failed
+backup attempt would propagate its error through `.then()` and silently
+cancel whatever was queued behind it, rather than letting the next attempt
+still run.
 
 ## The backup write itself
 

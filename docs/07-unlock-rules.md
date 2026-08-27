@@ -33,6 +33,14 @@ computed once, immediately, at capture — same stability as `fixedDuration`.
 `computeUnlockDate()` returns `null` for this type — there is no timestamp
 to compute until the qualifying workout count is actually reached. Instead:
 
+`currentCount()` is `WorkoutLogRepository`'s raw `box.count()` — and since
+`WorkoutLogRepository` now enforces at most one entry per calendar day (see
+[`13-workout-checkin.md`](13-workout-checkin.md)), this count is
+effectively "how many distinct days has the user worked out," not "how many
+times has the check-in button been pressed." That distinction matters: a
+threshold of 12 means 12 separate days, and can no longer be reached by
+tapping the button 12 times in one sitting.
+
 ```dart
 bool isUnlocked(PhotoEntity photo) =>
     photo.unlockDate != null && !photo.unlockDate!.isAfter(DateTime.now());
@@ -59,12 +67,14 @@ and idempotent (an already-unlocked photo is never touched again).
 ## Who calls `reevaluateMilestones()`
 
 1. **`AppNotifier.logWorkout()`** — the primary trigger, every time the
-   user taps "I worked out" on the Timeline. This method also fires its own
-   `BackupService.runBackupIfDue()` unconditionally right after, regardless
-   of whether a milestone actually unlocked this time — see
-   [`06-backup-restore.md`](06-backup-restore.md) for why a workout
-   check-in needs to reach the pinned backup immediately rather than
-   piggybacking only on a milestone unlock or the next photo sync.
+   user taps "I worked out" on the Timeline, *and* today doesn't already
+   have an entry (one check-in per calendar day — see
+   [`13-workout-checkin.md`](13-workout-checkin.md) for that rule and why
+   it exists; a repeat tap the same day is a no-op and doesn't reach this
+   method's body at all). This method also marks the pending backup dirty
+   regardless of whether a milestone actually unlocked this time — see
+   [`06-backup-restore.md`](06-backup-restore.md) for when that flag
+   actually gets flushed to the pinned backup.
 2. **`AppNotifier._bootstrap()`** — every normal app launch, as a
    self-healing safety net (see below).
 3. **`AppNotifier.submitRestore()`** — right after a backup restore

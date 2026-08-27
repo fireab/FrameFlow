@@ -83,6 +83,19 @@ The current count is always `WorkoutLogRepository.currentCount()` (a live
 | `loggedAt` | `DateTime` | |
 | `source` | `String` | Always `'manualCheckIn'` today — the only entry point is the Timeline's "I worked out" button. Kept as a field so a future event source (e.g. a notification action) could be added without a migration. |
 
+`WorkoutLogRepository.logWorkout()` enforces **at most one entry per
+calendar day** — a second call the same day is a no-op (returns `null`,
+writes nothing) rather than a second row. See
+[`13-workout-checkin.md`](13-workout-checkin.md) for the full check-in UX
+(three button states, a 15-minute undo window) and why the one-per-day rule
+exists — it's not just UX polish, it keeps the milestone lock rule's
+`currentCount()` meaning "distinct days worked out" rather than "button
+taps" (see [`07-unlock-rules.md`](07-unlock-rules.md)). This gate only
+applies to `logWorkout()` itself — `restoreAll()` (used only by backup
+restore) bypasses it, since a backup taken before this rule existed may
+legitimately contain more than one same-day entry and restore must
+reproduce exactly what was backed up.
+
 ## `WeightEntryEntity`
 
 One row per logged body-weight reading — same history shape as

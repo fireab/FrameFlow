@@ -127,12 +127,14 @@ that finished a batch — a fresh backup snapshot of your settings and photo
 history gets uploaded and pinned too, quietly, no notification for that
 part. See [`05-sync.md`](05-sync.md) and [`06-backup-restore.md`](06-backup-restore.md).
 
-**Logging a workout or a weight entry doesn't wait for any of that.** Both
-trigger the same backup snapshot immediately, the moment you log (or
-delete) one — they don't sit around waiting for a photo to happen to sync
-first. That's specifically so this data reaches Telegram within seconds of
-you entering it, not "whenever a photo next uploads, which might be hours,
-or might not happen again today at all."
+**Logging a workout or a weight entry doesn't wait for a photo to sync
+first** — but it doesn't push a backup on the literal instant you log it,
+either. It's saved to your phone right away regardless (that part is never
+in question), and the backup snapshot catches up the moment you leave the
+weight screen or background the app, whichever happens first — so a burst
+of edits (log weight, then log a workout) collapses into one upload instead
+of firing one per tap. See [`06-backup-restore.md`](06-backup-restore.md)
+for the full reasoning.
 
 **If an upload fails** (no signal, Telegram hiccup, whatever): nothing is
 lost — it just waits and tries again later, waiting a little longer each
@@ -226,16 +228,37 @@ Tap "Log weight"
 Type a number, pick kg or lb
    │
    ▼
-Save → timestamped right now, no date/time picker anywhere in this flow
+Save → timestamped right now, no date/time picker anywhere in this flow,
+   saved to your phone instantly
    │
    ▼
-Backed up to Telegram within seconds — doesn't wait for a photo to sync
+Tap back to Timeline, or background the app → backed up to Telegram then
 ```
 
 Whichever unit you just picked becomes the new default for next time and
 for how the chart/history display everything already logged — there's no
 separate unit setting to keep in sync with it. See
 [`12-weight-tracker.md`](12-weight-tracker.md).
+
+## 7b. Checking in a workout
+
+*Trigger: tapping the workout icon on the Timeline.*
+
+```
+Not logged today → tap → logged, milestone/streak progress updates
+   │
+   ▼
+Logged, within 15 minutes → button turns into an undo control
+   │                                  │
+   │                          tap again → undone, back to "not logged today"
+   ▼
+15 minutes pass → locked in for today, tapping just confirms "already logged"
+```
+
+Only one check-in counts per calendar day, even if you tap more than once —
+this isn't just to stop clutter, it's what makes a "12 workouts" milestone
+mean 12 separate days rather than 12 button presses. See
+[`13-workout-checkin.md`](13-workout-checkin.md).
 
 ## 8. Locking the app while you're away
 

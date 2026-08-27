@@ -26,6 +26,23 @@ class BackupService {
   final WorkoutLogRepository _workoutLogRepository;
   final WeightEntryRepository _weightEntryRepository;
 
+  /// Serializes overlapping calls instead of letting them race. Multiple
+  /// triggers (a photo sync batch, a milestone unlock, a deferred
+  /// workout/weight flush) can all decide to back up around the same
+  /// moment; without this, two concurrent runs could both read the same
+  /// `lastBackupMessageId`, then each try to unpin/delete what the other
+  /// just pinned. Chaining onto the previous call's future — with its
+  /// error swallowed so one failed attempt can't cancel the next one
+  /// queued behind it — means every call still gets its own fresh backup,
+  /// just never running at the same time as another.
+  Future<void> _inFlight = Future.value();
+
+  Future<void> runBackupIfDue() {
+    final next = _inFlight.catchError((_) {}).then((_) => _runBackup());
+    _inFlight = next;
+    return next;
+  }
+
   BackupService({
     required TelegramApi telegramApi,
     required SecureKeyStore keyStore,
@@ -45,7 +62,7 @@ class BackupService {
   /// Called once per sync batch that had at least one successful upload
   /// (not per-photo, to avoid re-pinning on every item in a multi-photo
   /// batch). No-ops silently if BYOT onboarding hasn't completed yet.
-  Future<void> runBackupIfDue() async {
+  Future<void> _runBackup() async {
     final botToken = await _keyStore.readBotToken();
     final chatId = await _keyStore.readChatId();
     if (botToken == null || chatId == null) return;

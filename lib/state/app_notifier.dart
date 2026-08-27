@@ -91,6 +91,13 @@ class AppNotifier extends Notifier<AppState> {
       settings: settings,
       allPhotos: _photoRepository.getAll(),
     );
+    // A cross-session backstop for the deferred workout/weight backup
+    // flush below: `_backupDirty` lives only in memory, so it can't
+    // survive the process actually being killed mid-flush. Attempting a
+    // backup on every cold launch closes that gap regardless — cheap,
+    // since it only runs once per launch rather than per edit, and
+    // `runBackupIfDue()` already no-ops silently if BYOT isn't connected.
+    unawaited(_backupService.runBackupIfDue());
   }
 
   void _applySettingsToDraft(SettingsEntity s) {
@@ -512,14 +519,25 @@ class AppNotifier extends Notifier<AppState> {
 
   // ---- Workout check-in --------------------------------------------------------
 
+  /// One check-in per calendar day (enforced in `WorkoutLogRepository` — a
+  /// `null` return here means today was already logged, so there's
+  /// nothing new to evaluate or back up).
   Future<void> logWorkout() async {
-    await _workoutLogRepository.logWorkout();
+    final entry = await _workoutLogRepository.logWorkout();
+    if (entry == null) return;
     await _unlockRuleEngine.reevaluateMilestones();
-    // Otherwise this row only reaches the pinned backup whenever the next
-    // photo happens to sync — could be hours, could be never in between
-    // photo captures — so a reinstall/clear-data in that window loses it
-    // for good even though it's already safely written locally.
-    unawaited(_backupService.runBackupIfDue());
+    _markBackupDirty();
+  }
+
+  /// Reverses a wrong tap — only works within `workoutUndoWindow` of
+  /// logging (enforced in the repository). Doesn't need to touch
+  /// `UnlockRuleEngine`: unlocks are one-way forever (see
+  /// `07-unlock-rules.md`), so even if this undoes the check-in that had
+  /// just unlocked a milestone photo, that photo stays unlocked.
+  Future<bool> undoWorkout() async {
+    final ok = await _workoutLogRepository.undoTodaysEntry();
+    if (ok) _markBackupDirty();
+    return ok;
   }
 
   // ---- Weight tracker ------------------------------------------------------------
@@ -530,15 +548,12 @@ class AppNotifier extends Notifier<AppState> {
   Future<void> logWeight(double value, String unit) async {
     await _weightEntryRepository.addEntry(value: value, unit: unit);
     await setWeightUnit(unit);
-    // Same reasoning as `logWorkout` — data the user just entered must
-    // reach the pinned backup right away, not whenever the next photo
-    // happens to sync.
-    unawaited(_backupService.runBackupIfDue());
+    _markBackupDirty();
   }
 
   Future<void> deleteWeightEntry(int id) async {
     await _weightEntryRepository.deleteEntry(id);
-    unawaited(_backupService.runBackupIfDue());
+    _markBackupDirty();
   }
 
   Future<void> setWeightUnit(String unit) async {
@@ -546,6 +561,26 @@ class AppNotifier extends Notifier<AppState> {
     if (settings.weightUnit == unit) return;
     settings.weightUnit = unit;
     await _settingsRepository.save(settings);
+  }
+
+  // ---- Deferred backup flush --------------------------------------------------------
+
+  /// Workout/weight writes above mark this instead of backing up
+  /// immediately — the actual push happens at a real boundary (leaving the
+  /// weight screen, or the app being backgrounded; see
+  /// [handleAppLifecycleChange]) so a burst of edits collapses into one
+  /// upload instead of firing one per tap. `BackupService.runBackupIfDue`
+  /// itself serializes overlapping calls, so this never races against the
+  /// photo-sync/milestone-unlock triggers that back up immediately on
+  /// their own.
+  bool _backupDirty = false;
+
+  void _markBackupDirty() => _backupDirty = true;
+
+  void flushBackupIfDirty() {
+    if (!_backupDirty) return;
+    _backupDirty = false;
+    unawaited(_backupService.runBackupIfDue());
   }
 
   // ---- Camera ------------------------------------------------------------------
@@ -711,6 +746,7 @@ class AppNotifier extends Notifier<AppState> {
   ) async {
     if (lifecycleState == AppLifecycleState.paused) {
       _backgroundedAt ??= DateTime.now();
+      flushBackupIfDirty();
       return;
     }
     if (lifecycleState != AppLifecycleState.resumed) return;
