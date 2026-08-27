@@ -53,8 +53,8 @@ The UI layer reaches services either directly via `getIt<T>()` (e.g.
   (`AppNotifier._persistSettings()`), so this is never a divergent source of
   truth — it's a UI-friendly mirror.
 
-**Persisted domain data (photos, workout logs, settings) is deliberately
-*not* kept as a locally-mutated list in `AppState`.** Instead it's exposed as
+**Persisted domain data (photos, workout logs, weight entries, settings) is
+deliberately *not* kept as a locally-mutated list in `AppState`.** Instead it's exposed as
 `StreamProvider`s in `providers.dart` that watch the ObjectBox repositories
 directly:
 
@@ -63,6 +63,7 @@ final photosProvider = StreamProvider<List<PhotoEntity>>(...);
 final settingsProvider = StreamProvider<SettingsEntity>(...);
 final workoutLogsProvider = StreamProvider<List<WorkoutLogEntity>>(...);
 final workoutCountProvider = StreamProvider<int>(...);
+final weightEntriesProvider = StreamProvider<List<WeightEntryEntity>>(...);
 ```
 
 Screens `ref.watch()` these directly rather than going through `AppState`,
@@ -95,7 +96,7 @@ lib/
     providers.dart              // appNotifierProvider + repository-backed StreamProviders
 
   features/                     // one folder per screen area — see feature docs for detail
-    onboarding/  main/  timeline/  camera/  settings/  schedule/
+    onboarding/  main/  timeline/  camera/  settings/  schedule/  lock/  weight/
 
   services/                     // framework-agnostic — see the numbered docs for each subsystem
     telegram/  crypto/  storage/  camera/  capture/  sync/  notifications/  backup/  lock/

@@ -37,13 +37,22 @@ Connect your storage — paste a Telegram bot token, test it
                                                           photo days, lock rule)
                                                                         │
                                                                         ▼
+                                                          Lock the app? Set a PIN,
+                                                          or "Skip for now"
+                                                                        │
+                                                                        ▼
                                                                     Timeline
 ```
 
-**What happens invisibly at "Finish setup":** the app records *right now* as
-the moment tracking started, schedules the first week of reminders, and
+**What happens invisibly at the end of setup:** the app records *right now*
+as the moment tracking started, schedules the first week of reminders, and
 from this point on the app is fully usable. See
-[`09-onboarding.md`](09-onboarding.md).
+[`09-onboarding.md`](09-onboarding.md). If a PIN was set, it doesn't lock
+you out immediately — the app only asks for it again the next time you
+background it for longer than the grace period; see
+[`11-app-lock.md`](11-app-lock.md). Restoring from an existing backup skips
+this step entirely and drops you straight onto the Timeline, PIN-free —
+you can turn App Lock on later from Settings.
 
 ## 2. A normal day: taking a progress photo
 
@@ -79,6 +88,25 @@ workouts — locked in permanently for *this* photo, even if the settings
 change later. See [`04-capture-flow.md`](04-capture-flow.md) and
 [`07-unlock-rules.md`](07-unlock-rules.md).
 
+## 2b. What the Timeline's progress ring actually means
+
+*Not a trigger-based flow — this recomputes fresh every time the Timeline
+renders, from this month's gym/photo schedule plus what's actually logged.*
+
+The ring is **this calendar month's completion percentage**, not a workout
+count. Every day with at least one thing scheduled (gym and/or a photo) is
+worth exactly 1 point:
+
+- Only one thing scheduled that day → doing it earns the full point.
+- Both scheduled the same day → each is worth 0.5, so doing both still caps
+  at 1 point, never 2 — doing both isn't worth more than doing the one thing
+  on a single-obligation day.
+
+Days before you started tracking, and days after today, aren't counted in
+the denominator at all. `computeMonthlyProgress()`
+(`lib/features/timeline/activity_calendar_data.dart`) is the pure function
+behind this, with its own unit tests covering every combination above.
+
 ## 3. Behind the scenes: what happens after you close the app
 
 *Trigger: nothing you do directly — this runs on its own.*
@@ -98,6 +126,13 @@ your phone (Telegram now holds the only copy), and — if this was the photo
 that finished a batch — a fresh backup snapshot of your settings and photo
 history gets uploaded and pinned too, quietly, no notification for that
 part. See [`05-sync.md`](05-sync.md) and [`06-backup-restore.md`](06-backup-restore.md).
+
+**Logging a workout or a weight entry doesn't wait for any of that.** Both
+trigger the same backup snapshot immediately, the moment you log (or
+delete) one — they don't sit around waiting for a photo to happen to sync
+first. That's specifically so this data reaches Telegram within seconds of
+you entering it, not "whenever a photo next uploads, which might be hours,
+or might not happen again today at all."
 
 **If an upload fails** (no signal, Telegram hiccup, whatever): nothing is
 lost — it just waits and tries again later, waiting a little longer each
@@ -173,3 +208,63 @@ time you open FrameFlow, it checks "was today's gym/photo time already due,
 and did I actually show you that reminder today?" — if the answer is "due,
 but not shown," it shows it right then, immediately, instead of leaving you
 to wonder why it never came. See [`08-notifications.md`](08-notifications.md).
+
+## 7. Logging your weight
+
+*Trigger: tapping the weight icon on the Timeline.*
+
+```
+Tap the weight icon (next to the workout icon, top of Timeline)
+   │
+   ▼
+Weight tracker screen: latest reading, trend chart, history list
+   │
+   ▼
+Tap "Log weight"
+   │
+   ▼
+Type a number, pick kg or lb
+   │
+   ▼
+Save → timestamped right now, no date/time picker anywhere in this flow
+   │
+   ▼
+Backed up to Telegram within seconds — doesn't wait for a photo to sync
+```
+
+Whichever unit you just picked becomes the new default for next time and
+for how the chart/history display everything already logged — there's no
+separate unit setting to keep in sync with it. See
+[`12-weight-tracker.md`](12-weight-tracker.md).
+
+## 8. Locking the app while you're away
+
+*Trigger: App Lock turned on (during onboarding or later in Settings), then
+the app gets backgrounded past your configured grace period.*
+
+```
+App backgrounded
+   │
+   ▼
+Timer starts (only counts real backgrounding — a quick notification-shade
+pull or an incoming call overlay doesn't count)
+   │
+   ▼
+You come back before the grace period (default 2 min, configurable 1–15) ──► straight back in, no prompt
+   │
+   ▼
+You come back after the grace period
+   │
+   ▼
+Lock screen: enter your 4-digit PIN
+   │
+   ├── Correct → straight back in
+   │
+   └── Forgot it → "Forgot PIN?" → paste your Recovery Code → set a brand
+       new PIN, right there, no reinstall, no waiting
+```
+
+The PIN is deliberately unrelated to your photos' actual encryption key —
+forgetting it is always recoverable in-app, and can never become a second
+way to lose access to your data. See [`11-app-lock.md`](11-app-lock.md) for
+the full design reasoning.

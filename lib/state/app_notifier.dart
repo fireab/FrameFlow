@@ -515,6 +515,11 @@ class AppNotifier extends Notifier<AppState> {
   Future<void> logWorkout() async {
     await _workoutLogRepository.logWorkout();
     await _unlockRuleEngine.reevaluateMilestones();
+    // Otherwise this row only reaches the pinned backup whenever the next
+    // photo happens to sync — could be hours, could be never in between
+    // photo captures — so a reinstall/clear-data in that window loses it
+    // for good even though it's already safely written locally.
+    unawaited(_backupService.runBackupIfDue());
   }
 
   // ---- Weight tracker ------------------------------------------------------------
@@ -525,10 +530,15 @@ class AppNotifier extends Notifier<AppState> {
   Future<void> logWeight(double value, String unit) async {
     await _weightEntryRepository.addEntry(value: value, unit: unit);
     await setWeightUnit(unit);
+    // Same reasoning as `logWorkout` — data the user just entered must
+    // reach the pinned backup right away, not whenever the next photo
+    // happens to sync.
+    unawaited(_backupService.runBackupIfDue());
   }
 
   Future<void> deleteWeightEntry(int id) async {
     await _weightEntryRepository.deleteEntry(id);
+    unawaited(_backupService.runBackupIfDue());
   }
 
   Future<void> setWeightUnit(String unit) async {

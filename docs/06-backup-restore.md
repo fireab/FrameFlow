@@ -6,14 +6,19 @@ to the same Telegram chat, and pin it so it's always easy to find again.
 
 ## What gets backed up
 
-`BackupPayload` (`lib/services/backup/backup_models.dart`) — three parts,
+`BackupPayload` (`lib/services/backup/backup_models.dart`) — four parts,
 each with its own `*BackupItem` DTO with `toJson`/`fromJson`/`fromEntity`/`toEntity`:
 
-- **`SettingsBackupItem`**: schedule, lock rule config, `trackingStartedAt`.
-  Explicitly **excludes** `isOnboarded` (always `true` in a restored row,
-  set directly in `toEntity()`) and the device-local notification catch-up
-  timestamps (`lastGymCatchUpAt`/`lastPhotoCatchUpAt` — per-device state, not
-  user configuration).
+- **`SettingsBackupItem`**: schedule, lock rule config, `trackingStartedAt`,
+  `appLockGracePeriodMinutes`, `weightUnit`. Explicitly **excludes**
+  `isOnboarded` (always `true` in a restored row, set directly in
+  `toEntity()`) and the device-local notification catch-up timestamps
+  (`lastGymCatchUpAt`/`lastPhotoCatchUpAt` — per-device state, not user
+  configuration). The App Lock **PIN hash/salt are also excluded** — they
+  don't even live in `SettingsEntity` to begin with (see
+  [`11-app-lock.md`](11-app-lock.md)); only the grace-period *duration* is a
+  backed-up preference, never the PIN itself. A restore on a new device
+  always needs its own fresh PIN.
 - **`PhotoBackupItem`** list: everything about each photo *except*
   `localPath` (device-specific, meaningless post-reinstall — a restored row
   always has `localPath == null`, meaning any unlocked photo gets fetched
@@ -21,6 +26,10 @@ each with its own `*BackupItem` DTO with `toJson`/`fromJson`/`fromEntity`/`toEnt
   [`03-encryption.md`](03-encryption.md)).
 - **`WorkoutLogBackupItem`** list: the full workout log history, since
   the milestone lock rule depends on total count, not a snapshot.
+- **`WeightEntryBackupItem`** list: the full weight history — see
+  [`12-weight-tracker.md`](12-weight-tracker.md). `BackupPayload.fromJson`
+  defaults this to `[]` when the key is absent entirely, so a backup written
+  before this feature existed still restores cleanly.
 
 The three BYOT secrets (bot token, chat id, AES key) are **structurally
 absent** from this payload — there's no field for them anywhere in
@@ -31,13 +40,27 @@ through the backup file itself.
 ## When a backup runs
 
 `BackupService.runBackupIfDue()` (`lib/services/backup/backup_service.dart`)
-is called from two places:
+is called from three places:
 
 1. `SyncQueue.onBatchHadSuccess` — after any sync batch that uploaded at
    least one photo.
 2. `UnlockRuleEngine.onMilestoneUnlocked` — immediately when a milestone
    photo transitions from locked to unlocked (added specifically to close a
    staleness gap; see [`07-unlock-rules.md`](07-unlock-rules.md)).
+3. **`AppNotifier.logWorkout()` / `logWeight()` / `deleteWeightEntry()`** —
+   fired directly, right after the local write, rather than waiting for
+   either of the above. **Why this exists:** before this was added, a
+   workout check-in or weight entry only reached the pinned backup whenever
+   the *next* photo happened to sync (or a milestone happened to unlock) —
+   which, on a day with no new photo, could be hours or simply never. Data
+   that was already safely written to the local ObjectBox store would still
+   be lost for good if the app's data got cleared (or the phone lost) inside
+   that window, since it had never actually left the device. Logging or
+   deleting either kind of entry now backs up immediately, closing that gap
+   the same way `onMilestoneUnlocked` already closed it for milestone
+   unlocks (see [`07-unlock-rules.md`](07-unlock-rules.md) for that original
+   fix — this is the same fix pattern applied everywhere else user data can
+   change outside a photo sync).
 
 It no-ops silently if BYOT onboarding hasn't completed yet (no token/chat id
 in secure storage).
@@ -71,8 +94,9 @@ in secure storage).
    `SecureKeyStore`. Never write a recovery code that hasn't been proven to
    actually decrypt something.
 5. `SettingsRepository.replaceForRestore()`, `PhotoRepository.restoreAll()`,
-   `WorkoutLogRepository.restoreAll()` — full replace of each table (see the
-   repository-pattern note in [`02-data-model.md`](02-data-model.md)).
+   `WorkoutLogRepository.restoreAll()`, `WeightEntryRepository.restoreAll()`
+   — full replace of each table (see the repository-pattern note in
+   [`02-data-model.md`](02-data-model.md)).
 
 Back in `AppNotifier.submitRestore()` (`lib/state/app_notifier.dart`), right
 after `restoreFromPinnedBackup()` returns:

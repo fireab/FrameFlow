@@ -59,7 +59,12 @@ and idempotent (an already-unlocked photo is never touched again).
 ## Who calls `reevaluateMilestones()`
 
 1. **`AppNotifier.logWorkout()`** — the primary trigger, every time the
-   user taps "I worked out" on the Timeline.
+   user taps "I worked out" on the Timeline. This method also fires its own
+   `BackupService.runBackupIfDue()` unconditionally right after, regardless
+   of whether a milestone actually unlocked this time — see
+   [`06-backup-restore.md`](06-backup-restore.md) for why a workout
+   check-in needs to reach the pinned backup immediately rather than
+   piggybacking only on a milestone unlock or the next photo sync.
 2. **`AppNotifier._bootstrap()`** — every normal app launch, as a
    self-healing safety net (see below).
 3. **`AppNotifier.submitRestore()`** — right after a backup restore

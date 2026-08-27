@@ -29,9 +29,11 @@ Start with the high-level flow overview, then go as deep as you need:
 8. [`08-notifications.md`](08-notifications.md) — local notification scheduling and the OEM background-restriction workaround
 9. [`09-onboarding.md`](09-onboarding.md) — the onboarding screen flow, step by step
 10. [`10-telegram-integration.md`](10-telegram-integration.md) — the Telegram Bot API surface FrameFlow actually uses
+11. [`11-app-lock.md`](11-app-lock.md) — the offline PIN gate, why it's structurally separate from the encryption key, and forgot-PIN recovery
+12. [`12-weight-tracker.md`](12-weight-tracker.md) — the body-weight log: data model, hand-rolled chart, and its own backup wiring
 
-The high-level doc (0) and the deep-dive docs (1–10) cover the same ground
-from opposite directions — read 0 for "what happens," read 1–10 for "how it
+The high-level doc (0) and the deep-dive docs (1–12) cover the same ground
+from opposite directions — read 0 for "what happens," read 1–12 for "how it
 actually works underneath."
 
 ## Source of truth

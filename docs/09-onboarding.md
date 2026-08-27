@@ -2,9 +2,9 @@
 
 `OnboardingFlow` (`lib/features/onboarding/onboarding_flow.dart`) switches
 on `AppState.onboardingStep` (`OnboardingStep` enum:
-`welcome, connect, restorePrompt, recoveryCode, rhythm`). Routing between
-steps is entirely driven by `AppNotifier` action methods — no step decides
-its own next step.
+`welcome, connect, restorePrompt, recoveryCode, rhythm, pinSetup`). Routing
+between steps is entirely driven by `AppNotifier` action methods — no step
+decides its own next step.
 
 ## 1. Welcome (`OnboardingWelcomeStep`)
 
@@ -77,7 +77,24 @@ never displays it again after this screen.
 
 Reuses the exact same editor widgets Settings uses later
 (`lib/features/schedule/`): `GymScheduleEditor`, `PhotoScheduleEditor`,
-`LockRuleEditor`. "Finish setup" → `finishOnboarding()`:
+`LockRuleEditor`. "Continue" → `goRhythmToPinSetup()` →
+`OnboardingStep.pinSetup` (this used to be the last step and call
+`finishOnboarding()` directly — see below for why there's one more step now).
+
+## 5. Lock the app (`OnboardingPinSetupStep`)
+
+The last step. Wraps the same `PinSetupForm` used by the lock screen's
+forgot-PIN reset and Settings' App Lock section (see
+[`11-app-lock.md`](11-app-lock.md)) — enter a 4-digit PIN, confirm it once
+more. On by default, but skippable:
+
+- Complete the form → `finishOnboardingWithPin(pin)` → sets the PIN
+  (`AppLockService.setPin()`) then calls `finishOnboarding()`.
+- "Skip for now" → `skipPinSetupAndFinishOnboarding()` → calls
+  `finishOnboarding()` directly, no PIN set. App Lock can always be turned
+  on later from Settings.
+
+Either path ends at the same `finishOnboarding()`:
 
 ```dart
 Future<void> finishOnboarding() async {
@@ -98,11 +115,21 @@ even in use — see the calendar's own inline docs
 (`lib/features/timeline/activity_calendar_data.dart`) for the fallback logic
 that also covers accounts that onboarded before this field existed.
 
+Note that `AppScreen` only flips to `main` here — if a PIN was just set,
+nothing forces an immediate lock screen; the user is already mid-session and
+the grace-period/resume logic in [`11-app-lock.md`](11-app-lock.md) only
+kicks in from the *next* time the app is backgrounded.
+
 ## Disconnect — the reverse of onboarding
 
 `AppNotifier.confirmDisconnect()` (Settings → "Disconnect Telegram" →
-confirm) wipes the three secrets from `SecureKeyStore` and resets `AppState`
-back to `OnboardingStep.welcome`. It does **not** touch ObjectBox — photo
-metadata, workout logs, and settings all survive a disconnect. Re-onboarding
-with the same bot afterward will hit the restore-prompt path described
-above, since the pinned backup is still there.
+confirm) wipes the BYOT secrets **and the App Lock PIN** from
+`SecureKeyStore` (`clearAll()` calls `clearPin()` internally) and resets
+`AppState` back to `OnboardingStep.welcome`. The PIN is included here
+because disconnecting already throws away the AES key — without it there'd
+be no way to verify a Recovery Code for a "forgot PIN" reset, so a leftover
+PIN would just strand the next person to open the app. It does **not** touch
+ObjectBox — photo metadata, workout logs, weight entries, and settings all
+survive a disconnect. Re-onboarding with the same bot afterward will hit the
+restore-prompt path described above, since the pinned backup is still there
+— and will ask for a fresh PIN again during the rhythm/pin-setup steps.

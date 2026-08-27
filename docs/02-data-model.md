@@ -1,9 +1,11 @@
 # Data model
 
-Three ObjectBox entities, all under `lib/services/storage/entities/`. No
-other persisted tables exist. Codegen (`objectbox.g.dart`, `objectbox-model.json`)
-is produced by `dart run build_runner build` — run this after adding, removing,
-or retyping any `@Entity()` field.
+Four ObjectBox entities, all under `lib/services/storage/entities/`. No
+other persisted tables exist — the app-lock PIN hash/salt live in
+`SecureKeyStore` instead, deliberately outside ObjectBox (see
+[`11-app-lock.md`](11-app-lock.md)). Codegen (`objectbox.g.dart`,
+`objectbox-model.json`) is produced by `dart run build_runner build` — run
+this after adding, removing, or retyping any `@Entity()` field.
 
 ## `SettingsEntity` — singleton row
 
@@ -29,17 +31,23 @@ up the real existing row's id first and only falls back to auto-assign
 | `lastBackupMessageId` / `lastBackupAt` | `int?` / `DateTime?` | Set by `BackupService`. |
 | `lastGymCatchUpAt` / `lastPhotoCatchUpAt` | `DateTime?` | Device-local bookkeeping for the app-resume catch-up notification check. Deliberately excluded from backups — this is per-device state, not user configuration. |
 | `trackingStartedAt` | `DateTime?` | Set once at onboarding completion. Drives the Activity calendar's "ignore dates before the app was in use" behavior. |
+| `appLockGracePeriodMinutes` | `int` | 1–15, default 2. How long the app can sit backgrounded before the next resume re-requires the PIN. Whether App Lock is even *on* is **not** tracked here — see [`11-app-lock.md`](11-app-lock.md). |
+| `weightUnit` | `String` | `'kg'` \| `'lb'`, default `'kg'`. What new weight entries default to and what the weight tracker displays in — see [`12-weight-tracker.md`](12-weight-tracker.md). |
 
 **Self-heal on read**: `SettingsRepository._normalized()` fixes up rows that
 predate a field's existence. ObjectBox deserializes a missing `int` field as
 raw `0`, not the Dart constructor's default — so a row saved before
 `maxPhotosPerDay` existed loads as `0`, which combined with
 `capturedToday >= maxPhotosPerDay` would block every capture for existing
-users. `_normalized()` detects `maxPhotosPerDay < 1` and corrects it to `1`,
-persisting the fix on first read. Any future field with a
-required-positive-default should follow the same pattern. (Nullable
-`DateTime?` fields like `trackingStartedAt` don't have this problem — they
-correctly deserialize as `null`, not a false zero.)
+users. `_normalized()` detects `maxPhotosPerDay < 1` and corrects it to `1`
+the same way it corrects `appLockGracePeriodMinutes < 1` to `2`, persisting
+the fix on first read. A `String` field like `weightUnit` has the analogous
+problem in the other direction — it deserializes as `''`, not the
+constructor default — so `_normalized()` checks `weightUnit` is one of the
+two valid values and resets it to `'kg'` otherwise. Any future field with a
+required, non-null default should follow one of these two patterns.
+(Nullable `DateTime?` fields like `trackingStartedAt` don't have this
+problem — they correctly deserialize as `null`, not a false zero.)
 
 ## `PhotoEntity`
 
@@ -75,6 +83,19 @@ The current count is always `WorkoutLogRepository.currentCount()` (a live
 | `loggedAt` | `DateTime` | |
 | `source` | `String` | Always `'manualCheckIn'` today — the only entry point is the Timeline's "I worked out" button. Kept as a field so a future event source (e.g. a notification action) could be added without a migration. |
 
+## `WeightEntryEntity`
+
+One row per logged body-weight reading — same history shape as
+`WorkoutLogEntity`, no mutable "current weight" field anywhere.
+
+| Field | Type | Notes |
+|---|---|---|
+| `loggedAt` | `DateTime` | Always "now" at the moment of logging — there's no manual date/time entry in the UI. |
+| `value` | `double` | Stored exactly as entered, in `unit` — never pre-converted at write time. |
+| `unit` | `String` | `'kg'` \| `'lb'`, whatever the user picked for this specific entry. Conversion for display only happens at read time (`convertWeight()`, `lib/core/utils/weight_conversion.dart`), so switching your preferred unit back and forth never lossily rewrites old entries. |
+
+See [`12-weight-tracker.md`](12-weight-tracker.md) for the full feature.
+
 ## Repository pattern
 
 Each entity has a matching repository under
@@ -84,8 +105,9 @@ its `Box<T>` directly. Two conventions worth knowing:
 - `.watch()` is built on `Box.query().watch(triggerImmediately: true)`, not
   `Box.query().build().watch()` — the watch call belongs on the
   `QueryBuilder`, before `.build()`.
-- `PhotoRepository.restoreAll()` / `WorkoutLogRepository.restoreAll()` (used
-  only by the backup-restore flow) call `_box.removeAll()` then
+- `PhotoRepository.restoreAll()` / `WorkoutLogRepository.restoreAll()` /
+  `WeightEntryRepository.restoreAll()` (used only by the backup-restore
+  flow) call `_box.removeAll()` then
   `_box.putMany(entries)` — a full replace, not a merge. This is correct for
   a fresh-install restore where there's nothing to merge with, but would be
   wrong to reuse for any future "merge two devices' data" feature.
