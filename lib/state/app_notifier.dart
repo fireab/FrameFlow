@@ -396,6 +396,13 @@ class AppNotifier extends Notifier<AppState> {
       ..lockRuleMilestoneThreshold = state.lockRuleMilestoneThreshold
       ..appLockGracePeriodMinutes = state.appLockGracePeriodMinutes;
     await _settingsRepository.save(settings);
+    // Every settings edit (schedule, lock rule, app-lock grace period) is
+    // backed-up data too — without this, editing your gym schedule and
+    // nothing else wouldn't show up as "pending" anywhere, and wouldn't
+    // reach the pinned backup until the next unrelated photo/workout
+    // trigger happened to fire. Same deferred-flush mechanism as
+    // workout/weight (see `06-backup-restore.md`).
+    _markBackupDirty();
     // Re-registering OS alarms on every single tap is comparatively
     // expensive — debounce just this side effect, not the persistence
     // above, which must stay immediate for correctness.

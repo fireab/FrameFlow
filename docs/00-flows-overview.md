@@ -124,9 +124,12 @@ phones, plus a manual one if you don't want to wait:
 | You tap the sync row at the bottom of Settings | Same as any other sync attempt, just on demand — see below |
 
 Settings shows a live status: how many photos are still waiting to upload,
-whether anything else (a workout/weight entry) is waiting on its backup,
-and how long ago the last backup pinned successfully. Tapping it tries
-right now — or tells you you're offline instead of pretending to try.
+whether anything else (a workout/weight entry, or a settings change like
+your schedule) is waiting on its backup, and how long ago the last backup
+pinned successfully. Tapping it tries right now — or tells you you're
+offline instead of pretending to try. If there's genuinely nothing
+pending, the row shows "All synced" and isn't tappable at all — there'd be
+nothing for a tap to do.
 
 Once a photo actually uploads successfully: its local copy is deleted from
 your phone (Telegram now holds the only copy), and — if this was the photo

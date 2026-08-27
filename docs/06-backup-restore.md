@@ -116,11 +116,19 @@ is called from four places — three automatic, one manual:
 It no-ops silently if BYOT onboarding hasn't completed yet (no token/chat id
 in secure storage).
 
-### Deferred flush for workout/weight
+### Deferred flush for settings/workout/weight
 
-Logging or deleting a workout check-in or a weight entry does **not** call
-`runBackupIfDue()` directly. `AppNotifier` instead sets a flag on
-`AppState`:
+Logging or deleting a workout check-in or a weight entry — and, just as
+much, editing anything in Settings (gym/photo schedule, lock rule, app-lock
+grace period) — does **not** call `runBackupIfDue()` directly.
+`AppNotifier` instead sets a flag on `AppState`. Settings edits go through
+this because they're backed-up data too: without this, changing your gym
+schedule and nothing else wouldn't show up as "pending" anywhere in the
+sync-status row, and wouldn't reach the pinned backup until some *other*,
+unrelated trigger (a photo syncing, a workout logged) happened to fire —
+`_persistSettings()`, the one method every settings-editing action already
+funnels through, marks the flag on every call so nothing needs its own
+special case.
 
 ```dart
 // AppState.backupDirty — a real state field, not a private notifier

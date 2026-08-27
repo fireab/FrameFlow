@@ -5,9 +5,11 @@ import '../../core/theme/app_colors.dart';
 import '../../state/app_notifier.dart';
 import '../../state/providers.dart';
 
-/// Bottom-of-Settings sync status — what's still pending (photo uploads,
-/// a deferred workout/weight backup) and a manual "try now" for a user who
-/// doesn't want to wait for the next automatic trigger.
+/// Bottom-of-Settings sync status — what's still pending (photo uploads, a
+/// deferred workout/weight/settings backup) and a manual "try now" for a
+/// user who doesn't want to wait for the next automatic trigger. Disabled
+/// (no tap, no trailing affordance) when there's genuinely nothing pending
+/// — there's nothing useful a sync attempt could do in that state.
 class SyncStatusSection extends ConsumerStatefulWidget {
   const SyncStatusSection({super.key});
 
@@ -45,9 +47,10 @@ class _SyncStatusSectionState extends ConsumerState<SyncStatusSection> {
     );
     final lastBackupAt = ref.watch(settingsProvider).valueOrNull?.lastBackupAt;
     final allSynced = pendingPhotos == 0 && !backupDirty;
+    final canSync = !allSynced && !_syncing;
 
     return GestureDetector(
-      onTap: _onTap,
+      onTap: canSync ? _onTap : null,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: const BoxDecoration(
@@ -76,7 +79,7 @@ class _SyncStatusSectionState extends ConsumerState<SyncStatusSection> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _subtitle(pendingPhotos, backupDirty, lastBackupAt),
+                    _subtitle(allSynced, pendingPhotos, backupDirty, lastBackupAt),
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
@@ -92,7 +95,7 @@ class _SyncStatusSectionState extends ConsumerState<SyncStatusSection> {
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            else
+            else if (canSync)
               const Icon(Icons.refresh, size: 17, color: AppColors.inkFaint),
           ],
         ),
@@ -101,18 +104,20 @@ class _SyncStatusSectionState extends ConsumerState<SyncStatusSection> {
   }
 
   String _subtitle(
+    bool allSynced,
     int pendingPhotos,
     bool backupDirty,
     DateTime? lastBackupAt,
   ) {
-    final waiting = <String>[
-      if (pendingPhotos > 0)
-        '$pendingPhotos photo${pendingPhotos == 1 ? '' : 's'} waiting to upload',
-      if (backupDirty) 'recent changes waiting to back up',
-    ];
-    if (waiting.isNotEmpty) return '${waiting.join(' · ')} — tap to sync';
-
-    if (lastBackupAt == null) return 'Not backed up yet — tap to sync';
+    if (!allSynced) {
+      final waiting = <String>[
+        if (pendingPhotos > 0)
+          '$pendingPhotos photo${pendingPhotos == 1 ? '' : 's'} waiting to upload',
+        if (backupDirty) 'recent changes waiting to back up',
+      ];
+      return '${waiting.join(' · ')} — tap to sync';
+    }
+    if (lastBackupAt == null) return 'Nothing to back up yet';
     final minutes = DateTime.now().difference(lastBackupAt).inMinutes;
     if (minutes < 1) return 'Backed up just now';
     if (minutes < 60) return 'Backed up ${minutes}m ago';

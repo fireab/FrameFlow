@@ -32,11 +32,17 @@ for user reassurance/control, not because the automatic ones are unreliable.
 `SyncStatusSection` (`lib/features/settings/sync_status_section.dart`), at
 the bottom of Settings, is a tappable row showing what's outstanding —
 photos waiting to upload (`PhotoRepository`/`photosProvider`, filtered to
-`!isUploaded`), whether a workout/weight write is waiting on its deferred
-backup flush (`AppState.backupDirty` — see
+`!isUploaded`), whether a workout/weight/settings write is waiting on its
+deferred backup flush (`AppState.backupDirty` — see
 [`06-backup-restore.md`](06-backup-restore.md)'s "Deferred flush for
-workout/weight"), and how long ago the last backup pinned successfully
-(`SettingsEntity.lastBackupAt`).
+settings/workout/weight"), and how long ago the last backup pinned
+successfully (`SettingsEntity.lastBackupAt`).
+
+**Disabled when there's genuinely nothing pending** — `canSync =
+!allSynced` gates both the `onTap` (`GestureDetector(onTap: null, ...)`
+when there's nothing to do — Flutter's normal way of making a widget
+non-interactive) and whether the trailing refresh icon even renders. A tap
+that can't do anything useful shouldn't look tappable.
 
 ```dart
 Future<ManualSyncResult> syncNow() async {
