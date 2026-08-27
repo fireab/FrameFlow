@@ -8,6 +8,7 @@ import '../services/camera/image_compressor.dart';
 import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
+import '../services/export/gallery_export_service.dart';
 import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
 import '../services/notifications/notification_service.dart';
@@ -37,6 +38,9 @@ Future<void> setupServiceLocator() async {
   );
   getIt.registerLazySingleton<AppLockService>(
     () => AppLockService(getIt<SecureKeyStore>()),
+  );
+  getIt.registerLazySingleton<GalleryExportService>(
+    () => GalleryExportService(),
   );
 
   getIt.registerLazySingleton<PhotoRepository>(

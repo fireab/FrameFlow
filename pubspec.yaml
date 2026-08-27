@@ -75,6 +75,10 @@ dependencies:
   # Permissions (camera, etc. where not covered by the above plugins)
   permission_handler: ^11.3.1
 
+  # Save an unlocked photo to the device's own gallery — user-initiated
+  # export only, handles Android/iOS gallery-write permission internally
+  gal: ^2.3.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

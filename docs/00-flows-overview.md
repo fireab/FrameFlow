@@ -170,6 +170,13 @@ what "unlocked" actually means at the storage level, and where the photo's
 bytes come from at that moment (your phone, if it hasn't synced yet, or a
 fetch from Telegram if it has).
 
+**From there, saving a copy to your phone's own gallery is one tap** — a
+download icon in the full-screen photo view, or a "Download all" action
+above the Gallery grid if you want every unlocked photo at once. This is
+the one place a decrypted photo is written to disk in plain form — a
+deliberate choice, since you already have full plaintext access to it
+on-screen at that moment. See [`14-photo-export.md`](14-photo-export.md).
+
 ## 5. Reinstalling / losing your phone
 
 *Trigger: fresh install, onboarding again, same Telegram bot.*

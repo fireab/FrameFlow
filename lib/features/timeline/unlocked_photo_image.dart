@@ -15,8 +15,46 @@ import '../../services/telegram/telegram_api.dart';
 /// In-memory cache so scrolling the gallery / flipping through Compare or
 /// Slideshow doesn't re-download-and-decrypt the same unlocked photo on
 /// every rebuild — keyed by [PhotoEntity.id]. Cleared only when the app
-/// process restarts; decrypted bytes never touch disk (NFR 4.1).
+/// process restarts; decrypted bytes never touch disk (NFR 4.1) — the one
+/// deliberate exception being a user explicitly exporting to their
+/// gallery (see `GalleryExportService`), which is choosing to leave the
+/// encrypted sandbox on purpose, not a leak.
 final Map<int, Uint8List> _decryptedPhotoCache = {};
+
+/// Shared with the download actions (single-photo in `PhotoViewerScreen`,
+/// "download all" in `GalleryView`) so exporting a photo that's already
+/// being viewed doesn't re-download-and-decrypt it a second time. Only
+/// ever called for unlocked photos — same invariant as the widget below.
+Future<Uint8List> loadDecryptedPhotoBytes(PhotoEntity photo) async {
+  final cached = _decryptedPhotoCache[photo.id];
+  if (cached != null) return cached;
+
+  final packed = await _readPackedBytes(photo);
+  final blob = EncryptedBlob.fromBytes(packed);
+  final plaintext = await getIt<CryptoService>().decrypt(blob);
+  _decryptedPhotoCache[photo.id] = plaintext;
+  return plaintext;
+}
+
+Future<Uint8List> _readPackedBytes(PhotoEntity photo) async {
+  final localPath = photo.localPath;
+  if (localPath != null) {
+    return File(localPath).readAsBytes();
+  }
+  final fileId = photo.remoteFileId;
+  if (fileId == null) {
+    throw const CaptureException(
+      'Photo has no local file and no remote reference yet.',
+    );
+  }
+  final botToken = await getIt<SecureKeyStore>().readBotToken();
+  if (botToken == null) {
+    throw const CaptureException('Not connected to Telegram.');
+  }
+  final api = getIt<TelegramApi>();
+  final url = await api.getFileDownloadUrl(botToken: botToken, fileId: fileId);
+  return api.downloadFile(url);
+}
 
 /// Renders the real photo for an already-unlocked [PhotoEntity]: reads
 /// the local `.bin` if it's still on-device, otherwise downloads it from
@@ -59,39 +97,7 @@ class _UnlockedPhotoImageState extends State<UnlockedPhotoImage> {
     }
   }
 
-  Future<Uint8List> _load() async {
-    final cached = _decryptedPhotoCache[widget.photo.id];
-    if (cached != null) return cached;
-
-    final packed = await _readPackedBytes(widget.photo);
-    final blob = EncryptedBlob.fromBytes(packed);
-    final plaintext = await getIt<CryptoService>().decrypt(blob);
-    _decryptedPhotoCache[widget.photo.id] = plaintext;
-    return plaintext;
-  }
-
-  Future<Uint8List> _readPackedBytes(PhotoEntity photo) async {
-    final localPath = photo.localPath;
-    if (localPath != null) {
-      return File(localPath).readAsBytes();
-    }
-    final fileId = photo.remoteFileId;
-    if (fileId == null) {
-      throw const CaptureException(
-        'Photo has no local file and no remote reference yet.',
-      );
-    }
-    final botToken = await getIt<SecureKeyStore>().readBotToken();
-    if (botToken == null) {
-      throw const CaptureException('Not connected to Telegram.');
-    }
-    final api = getIt<TelegramApi>();
-    final url = await api.getFileDownloadUrl(
-      botToken: botToken,
-      fileId: fileId,
-    );
-    return api.downloadFile(url);
-  }
+  Future<Uint8List> _load() => loadDecryptedPhotoBytes(widget.photo);
 
   @override
   Widget build(BuildContext context) {

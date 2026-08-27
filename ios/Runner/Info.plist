@@ -6,6 +6,8 @@
 		<true/>
 		<key>NSCameraUsageDescription</key>
 		<string>FrameFlow needs camera access to take your progress photos. Photos are encrypted on your device before leaving it.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>FrameFlow needs permission to save a photo you've chosen to download to your Photos library.</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>fetch</string>

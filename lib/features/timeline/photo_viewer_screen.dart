@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 
+import '../../app/service_locator.dart';
+import '../../core/utils/photo_filename.dart';
 import '../../core/utils/unlock_text.dart';
+import '../../services/export/gallery_export_service.dart';
 import '../../services/storage/entities/photo_entity.dart';
 import 'unlocked_photo_image.dart';
 
@@ -28,11 +32,35 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     initialPage: widget.initialIndex,
   );
   late int _index = widget.initialIndex;
+  bool _downloading = false;
 
   @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _downloadCurrent(PhotoEntity photo) async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    String message;
+    try {
+      final bytes = await loadDecryptedPhotoBytes(photo);
+      await getIt<GalleryExportService>().saveImage(
+        bytes,
+        filename: photoExportFilename(photo.capturedAt),
+      );
+      message = 'Saved to Photos';
+    } on GalException {
+      message = "Couldn't save — check Photos permission";
+    } catch (_) {
+      message = "Couldn't save this photo";
+    }
+    if (!mounted) return;
+    setState(() => _downloading = false);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -107,7 +135,30 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 36),
+                    GestureDetector(
+                      onTap: () => _downloadCurrent(current),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          shape: BoxShape.circle,
+                        ),
+                        child: _downloading
+                            ? const Padding(
+                                padding: EdgeInsets.all(9),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.download_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                      ),
+                    ),
                   ],
                 ),
               ),
