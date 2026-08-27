@@ -111,8 +111,9 @@ behind this, with its own unit tests covering every combination above.
 
 *Trigger: nothing you do directly — this runs on its own.*
 
-There isn't one moment sync happens — there are three separate opportunities,
-because relying on just one isn't reliable enough on real phones:
+There isn't one moment sync happens — there are three automatic
+opportunities, because relying on just one isn't reliable enough on real
+phones, plus a manual one if you don't want to wait:
 
 | When | What fires |
 |---|---|
@@ -120,6 +121,12 @@ because relying on just one isn't reliable enough on real phones:
 | The moment your phone regains a connection | If anything's still pending, it retries immediately |
 | Every time you open the app | Same — catches anything that failed while you were away |
 | Roughly every 15 minutes, in the background | A backstop, in case none of the above happened |
+| You tap the sync row at the bottom of Settings | Same as any other sync attempt, just on demand — see below |
+
+Settings shows a live status: how many photos are still waiting to upload,
+whether anything else (a workout/weight entry) is waiting on its backup,
+and how long ago the last backup pinned successfully. Tapping it tries
+right now — or tells you you're offline instead of pretending to try.
 
 Once a photo actually uploads successfully: its local copy is deleted from
 your phone (Telegram now holds the only copy), and — if this was the photo

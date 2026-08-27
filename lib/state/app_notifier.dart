@@ -20,8 +20,12 @@ import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
 import '../services/storage/repositories/weight_entry_repository.dart';
 import '../services/storage/repositories/workout_log_repository.dart';
+import '../services/sync/connectivity_monitor.dart';
+import '../services/sync/sync_queue.dart';
 import '../services/telegram/telegram_api.dart';
 import 'app_state.dart';
+
+enum ManualSyncResult { offline, synced }
 
 /// The direct analogue of the prototype's `Component` class: one root
 /// notifier owning every action method, mirroring its `setState`-with-
@@ -40,6 +44,8 @@ class AppNotifier extends Notifier<AppState> {
       getIt<WorkoutLogRepository>();
   WeightEntryRepository get _weightEntryRepository =>
       getIt<WeightEntryRepository>();
+  SyncQueue get _syncQueue => getIt<SyncQueue>();
+  ConnectivityMonitor get _connectivityMonitor => getIt<ConnectivityMonitor>();
   UnlockRuleEngine get _unlockRuleEngine => getIt<UnlockRuleEngine>();
   AppLockService get _appLockService => getIt<AppLockService>();
   NotificationService get _notificationService => getIt<NotificationService>();
@@ -565,22 +571,40 @@ class AppNotifier extends Notifier<AppState> {
 
   // ---- Deferred backup flush --------------------------------------------------------
 
-  /// Workout/weight writes above mark this instead of backing up
-  /// immediately — the actual push happens at a real boundary (leaving the
-  /// weight screen, or the app being backgrounded; see
+  /// Workout/weight writes above mark `state.backupDirty` instead of
+  /// backing up immediately — the actual push happens at a real boundary
+  /// (leaving the weight screen, or the app being backgrounded; see
   /// [handleAppLifecycleChange]) so a burst of edits collapses into one
   /// upload instead of firing one per tap. `BackupService.runBackupIfDue`
   /// itself serializes overlapping calls, so this never races against the
   /// photo-sync/milestone-unlock triggers that back up immediately on
-  /// their own.
-  bool _backupDirty = false;
-
-  void _markBackupDirty() => _backupDirty = true;
+  /// their own. Kept in `AppState` (not a private field) specifically so
+  /// the Settings sync-status row can watch it and update reactively.
+  void _markBackupDirty() {
+    if (!state.backupDirty) state = state.copyWith(backupDirty: true);
+  }
 
   void flushBackupIfDirty() {
-    if (!_backupDirty) return;
-    _backupDirty = false;
+    if (!state.backupDirty) return;
+    state = state.copyWith(backupDirty: false);
     unawaited(_backupService.runBackupIfDue());
+  }
+
+  // ---- Settings: manual sync ----------------------------------------------------------
+
+  /// The Settings screen's sync-status row — an explicit "try now" for a
+  /// user who doesn't want to wait for the next automatic trigger. Checks
+  /// connectivity first rather than letting a doomed-to-fail upload
+  /// attempt quietly mark photos as failed/backed-off; a manual tap while
+  /// offline should say so, not look like a failed sync.
+  Future<ManualSyncResult> syncNow() async {
+    if (!await _connectivityMonitor.isOnlineNow()) {
+      return ManualSyncResult.offline;
+    }
+    await _syncQueue.processPendingUploads();
+    await _backupService.runBackupIfDue();
+    if (state.backupDirty) state = state.copyWith(backupDirty: false);
+    return ManualSyncResult.synced;
   }
 
   // ---- Camera ------------------------------------------------------------------

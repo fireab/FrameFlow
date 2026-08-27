@@ -84,6 +84,13 @@ class AppState {
   final String? restoreErrorMessage;
   final bool restoreInProgress;
 
+  /// Whether a workout/weight write is waiting for its deferred backup
+  /// flush (see `06-backup-restore.md`'s "Deferred flush for
+  /// workout/weight") — kept in `AppState` rather than a private notifier
+  /// field specifically so the Settings sync-status row can watch it and
+  /// update reactively.
+  final bool backupDirty;
+
   const AppState({
     this.screen = AppScreen.bootstrapping,
     this.onboardingStep = OnboardingStep.welcome,
@@ -121,6 +128,7 @@ class AppState {
     this.restoreRecoveryCodeInput = '',
     this.restoreErrorMessage,
     this.restoreInProgress = false,
+    this.backupDirty = false,
   });
 
   AppState copyWith({
@@ -160,6 +168,7 @@ class AppState {
     String? restoreRecoveryCodeInput,
     Object? restoreErrorMessage = _sentinel,
     bool? restoreInProgress,
+    bool? backupDirty,
   }) {
     return AppState(
       screen: screen ?? this.screen,
@@ -216,6 +225,7 @@ class AppState {
           ? this.restoreErrorMessage
           : restoreErrorMessage as String?,
       restoreInProgress: restoreInProgress ?? this.restoreInProgress,
+      backupDirty: backupDirty ?? this.backupDirty,
     );
   }
 }

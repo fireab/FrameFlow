@@ -93,7 +93,7 @@ included.
 ## When a backup runs
 
 `BackupService.runBackupIfDue()` (`lib/services/backup/backup_service.dart`)
-is called from three places — two immediate, one deferred:
+is called from four places — three automatic, one manual:
 
 1. **`SyncQueue.onBatchHadSuccess`** — immediately, after any sync batch that
    uploaded at least one photo.
@@ -106,6 +106,12 @@ is called from three places — two immediate, one deferred:
    by the deferred design once it became clear firing a full re-upload on
    every tap was wasteful and, worse, could race with itself (see
    "Concurrency" below).
+4. **`AppNotifier.syncNow()`** — the user explicitly tapping the sync-status
+   row at the bottom of Settings. See [`05-sync.md`](05-sync.md)'s "Manual
+   sync" for the full method — unlike the deferred flush below, this one
+   always calls `runBackupIfDue()`, not only when something is marked
+   dirty, since the whole point of tapping is "confirm everything's caught
+   up right now."
 
 It no-ops silently if BYOT onboarding hasn't completed yet (no token/chat id
 in secure storage).
@@ -113,15 +119,19 @@ in secure storage).
 ### Deferred flush for workout/weight
 
 Logging or deleting a workout check-in or a weight entry does **not** call
-`runBackupIfDue()` directly. `AppNotifier` instead sets an in-memory flag:
+`runBackupIfDue()` directly. `AppNotifier` instead sets a flag on
+`AppState`:
 
 ```dart
-bool _backupDirty = false;
-void _markBackupDirty() => _backupDirty = true;
+// AppState.backupDirty — a real state field, not a private notifier
+// field, specifically so the Settings sync-status row can watch it.
+void _markBackupDirty() {
+  if (!state.backupDirty) state = state.copyWith(backupDirty: true);
+}
 
 void flushBackupIfDirty() {
-  if (!_backupDirty) return;
-  _backupDirty = false;
+  if (!state.backupDirty) return;
+  state = state.copyWith(backupDirty: false);
   unawaited(_backupService.runBackupIfDue());
 }
 ```
@@ -151,9 +161,10 @@ away from editing.
 
 **The remaining edge case, and why it's acceptable:** if the app process is
 killed in the narrow window between a log/delete and the flush actually
-completing (rather than gracefully backgrounded), the in-memory
-`_backupDirty` flag doesn't survive — it resets on the next launch.
-`AppNotifier._bootstrap()` calls `runBackupIfDue()` unconditionally on every
+completing (rather than gracefully backgrounded), `state.backupDirty`
+doesn't survive — `AppState` is rebuilt fresh on the next launch, same as
+everything else that isn't persisted. `AppNotifier._bootstrap()` calls
+`runBackupIfDue()` unconditionally on every
 cold launch specifically to close this gap: the very next time the app is
 opened, everything gets backed up regardless of whether anything is
 flagged dirty. Worst case, the entry sits un-backed-up until the app is
