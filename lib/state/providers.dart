@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/service_locator.dart';
 import '../services/storage/entities/photo_entity.dart';
 import '../services/storage/entities/settings_entity.dart';
+import '../services/storage/entities/weight_entry_entity.dart';
 import '../services/storage/entities/workout_log_entity.dart';
 import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
+import '../services/storage/repositories/weight_entry_repository.dart';
 import '../services/storage/repositories/workout_log_repository.dart';
 import 'app_notifier.dart';
 import 'app_state.dart';
@@ -32,4 +34,8 @@ final workoutCountProvider = StreamProvider<int>((ref) {
 
 final workoutLogsProvider = StreamProvider<List<WorkoutLogEntity>>((ref) {
   return getIt<WorkoutLogRepository>().watchAll();
+});
+
+final weightEntriesProvider = StreamProvider<List<WeightEntryEntity>>((ref) {
+  return getIt<WeightEntryRepository>().watchAll();
 });

@@ -6,6 +6,7 @@ import '../crypto/crypto_service.dart';
 import '../crypto/secure_key_store.dart';
 import '../storage/repositories/photo_repository.dart';
 import '../storage/repositories/settings_repository.dart';
+import '../storage/repositories/weight_entry_repository.dart';
 import '../storage/repositories/workout_log_repository.dart';
 import '../telegram/telegram_api.dart';
 import 'backup_models.dart';
@@ -23,6 +24,7 @@ class BackupService {
   final SettingsRepository _settingsRepository;
   final PhotoRepository _photoRepository;
   final WorkoutLogRepository _workoutLogRepository;
+  final WeightEntryRepository _weightEntryRepository;
 
   BackupService({
     required TelegramApi telegramApi,
@@ -31,12 +33,14 @@ class BackupService {
     required SettingsRepository settingsRepository,
     required PhotoRepository photoRepository,
     required WorkoutLogRepository workoutLogRepository,
+    required WeightEntryRepository weightEntryRepository,
   }) : _telegramApi = telegramApi,
        _keyStore = keyStore,
        _crypto = crypto,
        _settingsRepository = settingsRepository,
        _photoRepository = photoRepository,
-       _workoutLogRepository = workoutLogRepository;
+       _workoutLogRepository = workoutLogRepository,
+       _weightEntryRepository = weightEntryRepository;
 
   /// Called once per sync batch that had at least one successful upload
   /// (not per-photo, to avoid re-pinning on every item in a multi-photo
@@ -56,6 +60,10 @@ class BackupService {
       workoutLogs: _workoutLogRepository
           .getAllForBackup()
           .map(WorkoutLogBackupItem.fromEntity)
+          .toList(),
+      weightEntries: _weightEntryRepository
+          .getAllForBackup()
+          .map(WeightEntryBackupItem.fromEntity)
           .toList(),
     );
 
@@ -154,6 +162,9 @@ class BackupService {
     );
     await _workoutLogRepository.restoreAll(
       payload.workoutLogs.map((w) => w.toEntity()).toList(),
+    );
+    await _weightEntryRepository.restoreAll(
+      payload.weightEntries.map((w) => w.toEntity()).toList(),
     );
   }
 }

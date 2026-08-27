@@ -7,6 +7,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../state/app_state.dart';
 import '../../state/providers.dart';
+import '../weight/weight_tracker_entry_button.dart';
 import 'activity_calendar_data.dart';
 import 'activity_calendar_screen.dart';
 import 'compare_view.dart';
@@ -115,7 +116,14 @@ class TimelineScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const WorkoutCheckinButton(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: const [
+                  WorkoutCheckinButton(),
+                  SizedBox(height: 8),
+                  WeightTrackerEntryButton(),
+                ],
+              ),
             ],
           ),
         ),

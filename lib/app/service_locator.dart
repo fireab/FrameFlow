@@ -14,6 +14,7 @@ import '../services/notifications/notification_service.dart';
 import '../services/storage/objectbox_store.dart';
 import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
+import '../services/storage/repositories/weight_entry_repository.dart';
 import '../services/storage/repositories/workout_log_repository.dart';
 import '../services/sync/connectivity_monitor.dart';
 import '../services/sync/sync_queue.dart';
@@ -46,6 +47,9 @@ Future<void> setupServiceLocator() async {
   );
   getIt.registerLazySingleton<WorkoutLogRepository>(
     () => WorkoutLogRepository(objectBoxStore.store),
+  );
+  getIt.registerLazySingleton<WeightEntryRepository>(
+    () => WeightEntryRepository(objectBoxStore.store),
   );
 
   getIt.registerLazySingleton<TelegramClient>(() => TelegramClient());
@@ -82,6 +86,7 @@ Future<void> setupServiceLocator() async {
       settingsRepository: getIt<SettingsRepository>(),
       photoRepository: getIt<PhotoRepository>(),
       workoutLogRepository: getIt<WorkoutLogRepository>(),
+      weightEntryRepository: getIt<WeightEntryRepository>(),
     ),
   );
 

@@ -38,6 +38,10 @@ class SettingsRepository {
       settings.appLockGracePeriodMinutes = 2;
       dirty = true;
     }
+    if (settings.weightUnit != 'kg' && settings.weightUnit != 'lb') {
+      settings.weightUnit = 'kg';
+      dirty = true;
+    }
     if (dirty) _box.put(settings);
     return settings;
   }

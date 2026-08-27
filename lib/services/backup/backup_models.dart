@@ -1,5 +1,6 @@
 import '../storage/entities/photo_entity.dart';
 import '../storage/entities/settings_entity.dart';
+import '../storage/entities/weight_entry_entity.dart';
 import '../storage/entities/workout_log_entity.dart';
 
 /// Everything FR-7.1 bundles into `backup.json` before encryption. Deliberately
@@ -10,11 +11,13 @@ class BackupPayload {
   final SettingsBackupItem settings;
   final List<PhotoBackupItem> photos;
   final List<WorkoutLogBackupItem> workoutLogs;
+  final List<WeightEntryBackupItem> weightEntries;
 
   const BackupPayload({
     required this.settings,
     required this.photos,
     required this.workoutLogs,
+    required this.weightEntries,
   });
 
   Map<String, dynamic> toJson() => {
@@ -22,6 +25,7 @@ class BackupPayload {
     'settings': settings.toJson(),
     'photos': photos.map((p) => p.toJson()).toList(),
     'workoutLogs': workoutLogs.map((w) => w.toJson()).toList(),
+    'weightEntries': weightEntries.map((w) => w.toJson()).toList(),
   };
 
   factory BackupPayload.fromJson(Map<String, dynamic> json) => BackupPayload(
@@ -35,6 +39,12 @@ class BackupPayload {
     workoutLogs: (json['workoutLogs'] as List)
         .cast<Map<String, dynamic>>()
         .map(WorkoutLogBackupItem.fromJson)
+        .toList(),
+    // Absent entirely in backups written before this feature existed —
+    // default to empty rather than throwing on an older pinned backup.
+    weightEntries: (json['weightEntries'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(WeightEntryBackupItem.fromJson)
         .toList(),
   );
 }
@@ -59,6 +69,9 @@ class SettingsBackupItem {
   /// setting a fresh PIN there rather than inheriting the old one.
   final int appLockGracePeriodMinutes;
 
+  /// 'kg' | 'lb' — see [SettingsEntity.weightUnit].
+  final String weightUnit;
+
   const SettingsBackupItem({
     required this.profileName,
     required this.gymWeekdaysMask,
@@ -72,6 +85,7 @@ class SettingsBackupItem {
     this.lockRuleMilestoneThreshold,
     this.trackingStartedAt,
     this.appLockGracePeriodMinutes = 2,
+    this.weightUnit = 'kg',
   });
 
   factory SettingsBackupItem.fromEntity(SettingsEntity e) => SettingsBackupItem(
@@ -87,6 +101,7 @@ class SettingsBackupItem {
     lockRuleMilestoneThreshold: e.lockRuleMilestoneThreshold,
     trackingStartedAt: e.trackingStartedAt,
     appLockGracePeriodMinutes: e.appLockGracePeriodMinutes,
+    weightUnit: e.weightUnit,
   );
 
   SettingsEntity toEntity() => SettingsEntity(
@@ -103,6 +118,7 @@ class SettingsBackupItem {
     isOnboarded: true,
     trackingStartedAt: trackingStartedAt,
     appLockGracePeriodMinutes: appLockGracePeriodMinutes,
+    weightUnit: weightUnit,
   );
 
   Map<String, dynamic> toJson() => {
@@ -118,6 +134,7 @@ class SettingsBackupItem {
     'lockRuleMilestoneThreshold': lockRuleMilestoneThreshold,
     'trackingStartedAt': trackingStartedAt?.toIso8601String(),
     'appLockGracePeriodMinutes': appLockGracePeriodMinutes,
+    'weightUnit': weightUnit,
   };
 
   factory SettingsBackupItem.fromJson(Map<String, dynamic> json) =>
@@ -138,6 +155,7 @@ class SettingsBackupItem {
             : null,
         appLockGracePeriodMinutes:
             json['appLockGracePeriodMinutes'] as int? ?? 2,
+        weightUnit: json['weightUnit'] as String? ?? 'kg',
       );
 }
 
@@ -246,5 +264,36 @@ class WorkoutLogBackupItem {
       WorkoutLogBackupItem(
         loggedAt: DateTime.parse(json['loggedAt'] as String),
         source: json['source'] as String,
+      );
+}
+
+class WeightEntryBackupItem {
+  final DateTime loggedAt;
+  final double value;
+  final String unit;
+
+  const WeightEntryBackupItem({
+    required this.loggedAt,
+    required this.value,
+    required this.unit,
+  });
+
+  factory WeightEntryBackupItem.fromEntity(WeightEntryEntity e) =>
+      WeightEntryBackupItem(loggedAt: e.loggedAt, value: e.value, unit: e.unit);
+
+  WeightEntryEntity toEntity() =>
+      WeightEntryEntity(loggedAt: loggedAt, value: value, unit: unit);
+
+  Map<String, dynamic> toJson() => {
+    'loggedAt': loggedAt.toIso8601String(),
+    'value': value,
+    'unit': unit,
+  };
+
+  factory WeightEntryBackupItem.fromJson(Map<String, dynamic> json) =>
+      WeightEntryBackupItem(
+        loggedAt: DateTime.parse(json['loggedAt'] as String),
+        value: (json['value'] as num).toDouble(),
+        unit: json['unit'] as String,
       );
 }

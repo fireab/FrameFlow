@@ -18,6 +18,7 @@ import '../services/storage/entities/photo_entity.dart';
 import '../services/storage/entities/settings_entity.dart';
 import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
+import '../services/storage/repositories/weight_entry_repository.dart';
 import '../services/storage/repositories/workout_log_repository.dart';
 import '../services/telegram/telegram_api.dart';
 import 'app_state.dart';
@@ -37,6 +38,8 @@ class AppNotifier extends Notifier<AppState> {
   PhotoRepository get _photoRepository => getIt<PhotoRepository>();
   WorkoutLogRepository get _workoutLogRepository =>
       getIt<WorkoutLogRepository>();
+  WeightEntryRepository get _weightEntryRepository =>
+      getIt<WeightEntryRepository>();
   UnlockRuleEngine get _unlockRuleEngine => getIt<UnlockRuleEngine>();
   AppLockService get _appLockService => getIt<AppLockService>();
   NotificationService get _notificationService => getIt<NotificationService>();
@@ -512,6 +515,27 @@ class AppNotifier extends Notifier<AppState> {
   Future<void> logWorkout() async {
     await _workoutLogRepository.logWorkout();
     await _unlockRuleEngine.reevaluateMilestones();
+  }
+
+  // ---- Weight tracker ------------------------------------------------------------
+
+  /// Logs a new reading and, since [unit] is what the user just chose in
+  /// the add-entry sheet, also makes it the going-forward display/entry
+  /// unit — no separate settings toggle needed for something this minor.
+  Future<void> logWeight(double value, String unit) async {
+    await _weightEntryRepository.addEntry(value: value, unit: unit);
+    await setWeightUnit(unit);
+  }
+
+  Future<void> deleteWeightEntry(int id) async {
+    await _weightEntryRepository.deleteEntry(id);
+  }
+
+  Future<void> setWeightUnit(String unit) async {
+    final settings = _settingsRepository.getOrCreate();
+    if (settings.weightUnit == unit) return;
+    settings.weightUnit = unit;
+    await _settingsRepository.save(settings);
   }
 
   // ---- Camera ------------------------------------------------------------------

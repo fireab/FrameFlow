@@ -77,6 +77,12 @@ class SettingsEntity {
   /// with the actual lock state.
   int appLockGracePeriodMinutes;
 
+  /// 'kg' | 'lb' — the unit new weight entries are logged in and the
+  /// weight tracker's chart/list display in. Existing entries keep
+  /// whatever unit they were actually entered in; this only controls
+  /// what they're converted to for display.
+  String weightUnit;
+
   SettingsEntity({
     this.id = 0,
     this.profileName = '',
@@ -97,6 +103,7 @@ class SettingsEntity {
     this.lastPhotoCatchUpAt,
     this.trackingStartedAt,
     this.appLockGracePeriodMinutes = 2,
+    this.weightUnit = 'kg',
   });
 
   List<bool> get gymWeekdays =>
