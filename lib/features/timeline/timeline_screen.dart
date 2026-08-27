@@ -96,31 +96,24 @@ class TimelineScreen extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Timeline', style: AppTextStyles.screenTitle),
-                    const SizedBox(height: 3),
-                    Text(
-                      photoCountText(photos),
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
-                        color: AppColors.inkFaint,
-                      ),
-                    ),
-                  ],
+              const Text('Timeline', style: AppTextStyles.screenTitle),
+              const SizedBox(height: 3),
+              Text(
+                photoCountText(photos),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  color: AppColors.inkFaint,
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: const [
+              const SizedBox(height: AppSpacing.base),
+              const Row(
+                children: [
                   WorkoutCheckinButton(),
-                  SizedBox(height: 8),
+                  SizedBox(width: 10),
                   WeightTrackerEntryButton(),
                 ],
               ),
