@@ -142,9 +142,11 @@ void main() {
       PhotoEntity? unlockedCallbackPhoto;
       engine.onMilestoneUnlocked = (p) => unlockedCallbackPhoto = p;
 
-      await workoutLogRepository.logWorkout();
-      await workoutLogRepository.logWorkout();
-      await workoutLogRepository.logWorkout();
+      // One check-in per calendar day now — three distinct days, not three
+      // taps on the same day, since the latter would just no-op twice.
+      await workoutLogRepository.logWorkout(at: DateTime(2026, 1, 1));
+      await workoutLogRepository.logWorkout(at: DateTime(2026, 1, 2));
+      await workoutLogRepository.logWorkout(at: DateTime(2026, 1, 3));
       await engine.reevaluateMilestones();
 
       final metAfter = photoRepository.getById(metId)!;

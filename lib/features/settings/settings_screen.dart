@@ -14,6 +14,7 @@ import 'app_lock_section.dart';
 import 'disconnect_section.dart';
 import 'expandable_setting_row.dart';
 import 'profile_row.dart';
+import 'sync_status_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -22,8 +23,6 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appNotifierProvider);
     final notifier = ref.read(appNotifierProvider.notifier);
-    final settingsAsync = ref.watch(settingsProvider);
-    final lastBackupAt = settingsAsync.valueOrNull?.lastBackupAt;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 40),
@@ -63,22 +62,13 @@ class SettingsScreen extends ConsumerWidget {
             onTap: notifier.toggleLockExpand,
             child: const LockRuleEditor(),
           ),
-          _StaticRow(label: 'Backup', value: _backupSummary(lastBackupAt)),
           const AppLockSection(),
           const SizedBox(height: AppSpacing.xxl),
           const DisconnectSection(),
+          const SyncStatusSection(),
         ],
       ),
     );
-  }
-
-  String _backupSummary(DateTime? lastBackupAt) {
-    if (lastBackupAt == null) return 'Not backed up yet';
-    final minutes = DateTime.now().difference(lastBackupAt).inMinutes;
-    if (minutes < 1) return 'Last synced just now · pinned';
-    if (minutes < 60) return 'Last synced ${minutes}m ago · pinned';
-    final hours = minutes ~/ 60;
-    return 'Last synced ${hours}h ago · pinned';
   }
 }
 

@@ -13,11 +13,27 @@ import 'add_weight_sheet.dart';
 import 'weight_chart.dart';
 import 'weight_entry_row.dart';
 
-class WeightTrackerScreen extends ConsumerWidget {
+class WeightTrackerScreen extends ConsumerStatefulWidget {
   const WeightTrackerScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WeightTrackerScreen> createState() =>
+      _WeightTrackerScreenState();
+}
+
+class _WeightTrackerScreenState extends ConsumerState<WeightTrackerScreen> {
+  @override
+  void dispose() {
+    // The weight screen is the one deferred-backup flush point that isn't
+    // app-wide lifecycle — leaving it (back button, swipe-back) is the
+    // normal "done editing" signal, distinct from backgrounding the whole
+    // app (handled separately in `AppNotifier.handleAppLifecycleChange`).
+    ref.read(appNotifierProvider.notifier).flushBackupIfDirty();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final entriesAsync = ref.watch(weightEntriesProvider);
     final settingsAsync = ref.watch(settingsProvider);
     final notifier = ref.read(appNotifierProvider.notifier);

@@ -3,12 +3,13 @@
 How an encrypted photo gets from the device to the user's Telegram chat, and
 what happens if that fails.
 
-## Three independent triggers
+## Four triggers — three automatic, one manual
 
 Android `workmanager` and iOS `BGTaskScheduler` have very different
 reliability profiles — iOS is opportunistic and can delay or skip execution
 for hours. So `SyncQueue.processPendingUploads()` (the actual worker) is
-called from three independent places rather than relying on any one of them:
+called from three independent automatic places rather than relying on any
+one of them, plus a manual one the user can trigger directly:
 
 1. **A periodic `workmanager` task**, registered in `bootstrap.dart`, every
    15 minutes, requires `NetworkType.connected`.
@@ -19,9 +20,52 @@ called from three independent places rather than relying on any one of them:
 3. **App resume/launch** — the same `AppLifecycleSyncTrigger`, via
    `WidgetsBindingObserver.didChangeAppLifecycleState`, plus once at
    `start()` (app cold launch).
+4. **Settings → tap the sync-status row** — `AppNotifier.syncNow()`, see
+   below.
 
 The foreground triggers (2 and 3) are the real workhorses; the periodic task
-is a backstop for while the app isn't open.
+is a backstop for while the app isn't open; the manual trigger exists purely
+for user reassurance/control, not because the automatic ones are unreliable.
+
+## Manual sync (`AppNotifier.syncNow()`)
+
+`SyncStatusSection` (`lib/features/settings/sync_status_section.dart`), at
+the bottom of Settings, is a tappable row showing what's outstanding —
+photos waiting to upload (`PhotoRepository`/`photosProvider`, filtered to
+`!isUploaded`), whether a workout/weight/settings write is waiting on its
+deferred backup flush (`AppState.backupDirty` — see
+[`06-backup-restore.md`](06-backup-restore.md)'s "Deferred flush for
+settings/workout/weight"), and how long ago the last backup pinned
+successfully (`SettingsEntity.lastBackupAt`).
+
+**Disabled when there's genuinely nothing pending** — `canSync =
+!allSynced` gates both the `onTap` (`GestureDetector(onTap: null, ...)`
+when there's nothing to do — Flutter's normal way of making a widget
+non-interactive) and whether the trailing refresh icon even renders. A tap
+that can't do anything useful shouldn't look tappable.
+
+```dart
+Future<ManualSyncResult> syncNow() async {
+  if (!await _connectivityMonitor.isOnlineNow()) {
+    return ManualSyncResult.offline;
+  }
+  await _syncQueue.processPendingUploads();
+  await _backupService.runBackupIfDue();
+  if (state.backupDirty) state = state.copyWith(backupDirty: false);
+  return ManualSyncResult.synced;
+}
+```
+
+Connectivity is checked **first**, deliberately — without that check, an
+offline tap would let `processPendingUploads()` actually attempt (and fail)
+every pending photo's upload, incrementing `uploadAttempts` and scheduling a
+real backoff delay for something that was never going to succeed. Checking
+first means an offline tap just says so, with nothing marked as a failed
+attempt. Unlike the automatic deferred-flush path (which only runs
+`runBackupIfDue()` when something is actually marked dirty), a manual tap
+always calls it — the point of tapping is "make sure everything's caught
+up right now," so it should refresh `lastBackupAt` even if nothing had
+technically changed since the last one.
 
 ## Enqueueing a new photo
 

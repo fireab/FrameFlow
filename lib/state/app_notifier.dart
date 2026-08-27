@@ -20,8 +20,12 @@ import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
 import '../services/storage/repositories/weight_entry_repository.dart';
 import '../services/storage/repositories/workout_log_repository.dart';
+import '../services/sync/connectivity_monitor.dart';
+import '../services/sync/sync_queue.dart';
 import '../services/telegram/telegram_api.dart';
 import 'app_state.dart';
+
+enum ManualSyncResult { offline, synced }
 
 /// The direct analogue of the prototype's `Component` class: one root
 /// notifier owning every action method, mirroring its `setState`-with-
@@ -40,6 +44,8 @@ class AppNotifier extends Notifier<AppState> {
       getIt<WorkoutLogRepository>();
   WeightEntryRepository get _weightEntryRepository =>
       getIt<WeightEntryRepository>();
+  SyncQueue get _syncQueue => getIt<SyncQueue>();
+  ConnectivityMonitor get _connectivityMonitor => getIt<ConnectivityMonitor>();
   UnlockRuleEngine get _unlockRuleEngine => getIt<UnlockRuleEngine>();
   AppLockService get _appLockService => getIt<AppLockService>();
   NotificationService get _notificationService => getIt<NotificationService>();
@@ -91,6 +97,13 @@ class AppNotifier extends Notifier<AppState> {
       settings: settings,
       allPhotos: _photoRepository.getAll(),
     );
+    // A cross-session backstop for the deferred workout/weight backup
+    // flush below: `_backupDirty` lives only in memory, so it can't
+    // survive the process actually being killed mid-flush. Attempting a
+    // backup on every cold launch closes that gap regardless — cheap,
+    // since it only runs once per launch rather than per edit, and
+    // `runBackupIfDue()` already no-ops silently if BYOT isn't connected.
+    unawaited(_backupService.runBackupIfDue());
   }
 
   void _applySettingsToDraft(SettingsEntity s) {
@@ -383,6 +396,13 @@ class AppNotifier extends Notifier<AppState> {
       ..lockRuleMilestoneThreshold = state.lockRuleMilestoneThreshold
       ..appLockGracePeriodMinutes = state.appLockGracePeriodMinutes;
     await _settingsRepository.save(settings);
+    // Every settings edit (schedule, lock rule, app-lock grace period) is
+    // backed-up data too — without this, editing your gym schedule and
+    // nothing else wouldn't show up as "pending" anywhere, and wouldn't
+    // reach the pinned backup until the next unrelated photo/workout
+    // trigger happened to fire. Same deferred-flush mechanism as
+    // workout/weight (see `06-backup-restore.md`).
+    _markBackupDirty();
     // Re-registering OS alarms on every single tap is comparatively
     // expensive — debounce just this side effect, not the persistence
     // above, which must stay immediate for correctness.
@@ -512,9 +532,25 @@ class AppNotifier extends Notifier<AppState> {
 
   // ---- Workout check-in --------------------------------------------------------
 
+  /// One check-in per calendar day (enforced in `WorkoutLogRepository` — a
+  /// `null` return here means today was already logged, so there's
+  /// nothing new to evaluate or back up).
   Future<void> logWorkout() async {
-    await _workoutLogRepository.logWorkout();
+    final entry = await _workoutLogRepository.logWorkout();
+    if (entry == null) return;
     await _unlockRuleEngine.reevaluateMilestones();
+    _markBackupDirty();
+  }
+
+  /// Reverses a wrong tap — only works within `workoutUndoWindow` of
+  /// logging (enforced in the repository). Doesn't need to touch
+  /// `UnlockRuleEngine`: unlocks are one-way forever (see
+  /// `07-unlock-rules.md`), so even if this undoes the check-in that had
+  /// just unlocked a milestone photo, that photo stays unlocked.
+  Future<bool> undoWorkout() async {
+    final ok = await _workoutLogRepository.undoTodaysEntry();
+    if (ok) _markBackupDirty();
+    return ok;
   }
 
   // ---- Weight tracker ------------------------------------------------------------
@@ -525,10 +561,12 @@ class AppNotifier extends Notifier<AppState> {
   Future<void> logWeight(double value, String unit) async {
     await _weightEntryRepository.addEntry(value: value, unit: unit);
     await setWeightUnit(unit);
+    _markBackupDirty();
   }
 
   Future<void> deleteWeightEntry(int id) async {
     await _weightEntryRepository.deleteEntry(id);
+    _markBackupDirty();
   }
 
   Future<void> setWeightUnit(String unit) async {
@@ -536,6 +574,44 @@ class AppNotifier extends Notifier<AppState> {
     if (settings.weightUnit == unit) return;
     settings.weightUnit = unit;
     await _settingsRepository.save(settings);
+  }
+
+  // ---- Deferred backup flush --------------------------------------------------------
+
+  /// Workout/weight writes above mark `state.backupDirty` instead of
+  /// backing up immediately — the actual push happens at a real boundary
+  /// (leaving the weight screen, or the app being backgrounded; see
+  /// [handleAppLifecycleChange]) so a burst of edits collapses into one
+  /// upload instead of firing one per tap. `BackupService.runBackupIfDue`
+  /// itself serializes overlapping calls, so this never races against the
+  /// photo-sync/milestone-unlock triggers that back up immediately on
+  /// their own. Kept in `AppState` (not a private field) specifically so
+  /// the Settings sync-status row can watch it and update reactively.
+  void _markBackupDirty() {
+    if (!state.backupDirty) state = state.copyWith(backupDirty: true);
+  }
+
+  void flushBackupIfDirty() {
+    if (!state.backupDirty) return;
+    state = state.copyWith(backupDirty: false);
+    unawaited(_backupService.runBackupIfDue());
+  }
+
+  // ---- Settings: manual sync ----------------------------------------------------------
+
+  /// The Settings screen's sync-status row — an explicit "try now" for a
+  /// user who doesn't want to wait for the next automatic trigger. Checks
+  /// connectivity first rather than letting a doomed-to-fail upload
+  /// attempt quietly mark photos as failed/backed-off; a manual tap while
+  /// offline should say so, not look like a failed sync.
+  Future<ManualSyncResult> syncNow() async {
+    if (!await _connectivityMonitor.isOnlineNow()) {
+      return ManualSyncResult.offline;
+    }
+    await _syncQueue.processPendingUploads();
+    await _backupService.runBackupIfDue();
+    if (state.backupDirty) state = state.copyWith(backupDirty: false);
+    return ManualSyncResult.synced;
   }
 
   // ---- Camera ------------------------------------------------------------------
@@ -701,6 +777,7 @@ class AppNotifier extends Notifier<AppState> {
   ) async {
     if (lifecycleState == AppLifecycleState.paused) {
       _backgroundedAt ??= DateTime.now();
+      flushBackupIfDirty();
       return;
     }
     if (lifecycleState != AppLifecycleState.resumed) return;
