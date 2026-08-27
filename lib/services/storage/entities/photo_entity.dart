@@ -71,5 +71,6 @@ class PhotoEntity {
     required this.notificationId,
   });
 
-  bool get isLocked => unlockDate == null || unlockDate!.isAfter(DateTime.now());
+  bool get isLocked =>
+      unlockDate == null || unlockDate!.isAfter(DateTime.now());
 }

@@ -124,7 +124,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 7668928007759075952),
     name: 'SettingsEntity',
-    lastPropertyId: const obx_int.IdUid(19, 2854021760894925042),
+    lastPropertyId: const obx_int.IdUid(20, 4435069168093674085),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -233,6 +233,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(19, 2854021760894925042),
         name: 'trackingStartedAt',
         type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(20, 4435069168093674085),
+        name: 'appLockGracePeriodMinutes',
+        type: 6,
         flags: 0,
       ),
     ],
@@ -388,12 +394,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final localPathParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGetNullable(buffer, rootOffset, 6);
-        final remoteFileIdParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGetNullable(buffer, rootOffset, 8);
+        final localPathParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 6);
+        final remoteFileIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 8);
         final remoteFileUniqueIdParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 10);
@@ -423,9 +427,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final nextAttemptAtParam = nextAttemptAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(nextAttemptAtValue);
-        final lastErrorParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGetNullable(buffer, rootOffset, 24);
+        final lastErrorParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 24);
         final workoutCountAtCaptureParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -475,7 +478,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       objectToFB: (SettingsEntity object, fb.Builder fbb) {
         final profileNameOffset = fbb.writeString(object.profileName);
         final lockRuleTypeOffset = fbb.writeString(object.lockRuleType);
-        fbb.startTable(20);
+        fbb.startTable(21);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, profileNameOffset);
         fbb.addInt64(2, object.gymWeekdaysMask);
@@ -494,6 +497,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(16, object.lastGymCatchUpAt?.millisecondsSinceEpoch);
         fbb.addInt64(17, object.lastPhotoCatchUpAt?.millisecondsSinceEpoch);
         fbb.addInt64(18, object.trackingStartedAt?.millisecondsSinceEpoch);
+        fbb.addInt64(19, object.appLockGracePeriodMinutes);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -523,9 +527,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final profileNameParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 6, '');
+        final profileNameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
         final gymWeekdaysMaskParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -556,9 +559,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           32,
           0,
         );
-        final lockRuleTypeParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 16, '');
+        final lockRuleTypeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 16, '');
         final lockRuleFixedDurationDaysParam = const fb.Int64Reader()
             .vTableGetNullable(buffer, rootOffset, 18);
         final lockRuleFixedDayOfMonthPresetIndexParam = const fb.Int64Reader()
@@ -591,6 +593,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final trackingStartedAtParam = trackingStartedAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(trackingStartedAtValue);
+        final appLockGracePeriodMinutesParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          42,
+          0,
+        );
         final object = SettingsEntity(
           id: idParam,
           profileName: profileNameParam,
@@ -611,6 +619,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           lastGymCatchUpAt: lastGymCatchUpAtParam,
           lastPhotoCatchUpAt: lastPhotoCatchUpAtParam,
           trackingStartedAt: trackingStartedAtParam,
+          appLockGracePeriodMinutes: appLockGracePeriodMinutesParam,
         );
 
         return object;
@@ -645,9 +654,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final loggedAtParam = DateTime.fromMillisecondsSinceEpoch(
           const fb.Int64Reader().vTableGet(buffer, rootOffset, 6, 0),
         );
-        final sourceParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 8, '');
+        final sourceParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
         final object = WorkoutLogEntity(
           id: idParam,
           loggedAt: loggedAtParam,
@@ -827,6 +835,10 @@ class SettingsEntity_ {
   static final trackingStartedAt = obx.QueryDateProperty<SettingsEntity>(
     _entities[1].properties[17],
   );
+
+  /// See [SettingsEntity.appLockGracePeriodMinutes].
+  static final appLockGracePeriodMinutes =
+      obx.QueryIntegerProperty<SettingsEntity>(_entities[1].properties[18]);
 }
 
 /// [WorkoutLogEntity] entity fields to define ObjectBox queries.

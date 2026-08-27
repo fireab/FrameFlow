@@ -70,6 +70,13 @@ class SettingsEntity {
   @Property(type: PropertyType.date)
   DateTime? trackingStartedAt;
 
+  /// How long the app can sit backgrounded before the next resume requires
+  /// the app-lock PIN again. Whether app-lock is enabled at all is *not*
+  /// tracked here — it's derived from whether a PIN hash exists in
+  /// `SecureKeyStore`, so there's nothing here that can drift out of sync
+  /// with the actual lock state.
+  int appLockGracePeriodMinutes;
+
   SettingsEntity({
     this.id = 0,
     this.profileName = '',
@@ -89,6 +96,7 @@ class SettingsEntity {
     this.lastGymCatchUpAt,
     this.lastPhotoCatchUpAt,
     this.trackingStartedAt,
+    this.appLockGracePeriodMinutes = 2,
   });
 
   List<bool> get gymWeekdays =>

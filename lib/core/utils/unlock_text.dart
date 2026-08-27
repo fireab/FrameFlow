@@ -6,12 +6,21 @@ import '../../services/storage/entities/photo_entity.dart';
 /// otherwise disagree by one for a same-day photo captured earlier in the
 /// day than [firstCaptureAt]'s own time-of-day.
 int dayNumber(PhotoEntity photo, DateTime firstCaptureAt) {
-  final photoDay = DateTime(photo.capturedAt.year, photo.capturedAt.month, photo.capturedAt.day);
-  final firstDay = DateTime(firstCaptureAt.year, firstCaptureAt.month, firstCaptureAt.day);
+  final photoDay = DateTime(
+    photo.capturedAt.year,
+    photo.capturedAt.month,
+    photo.capturedAt.day,
+  );
+  final firstDay = DateTime(
+    firstCaptureAt.year,
+    firstCaptureAt.month,
+    firstCaptureAt.day,
+  );
   return photoDay.difference(firstDay).inDays + 1;
 }
 
-String dayLabel(PhotoEntity photo, DateTime firstCaptureAt) => 'Day ${dayNumber(photo, firstCaptureAt)}';
+String dayLabel(PhotoEntity photo, DateTime firstCaptureAt) =>
+    'Day ${dayNumber(photo, firstCaptureAt)}';
 
 String? daysUntilUnlockText(PhotoEntity photo) {
   final unlockDate = photo.unlockDate;
@@ -33,8 +42,11 @@ String lockedTileText(PhotoEntity photo, int currentWorkoutCount) {
 
   final threshold = photo.milestoneThresholdSnapshot;
   if (threshold != null) {
-    final remaining = photo.workoutCountAtCapture + threshold - currentWorkoutCount;
-    if (remaining > 0) return '$remaining more workout${remaining == 1 ? '' : 's'}';
+    final remaining =
+        photo.workoutCountAtCapture + threshold - currentWorkoutCount;
+    if (remaining > 0) {
+      return '$remaining more workout${remaining == 1 ? '' : 's'}';
+    }
   }
 
   return 'Locked';

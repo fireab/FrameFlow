@@ -31,12 +31,12 @@ class BackupService {
     required SettingsRepository settingsRepository,
     required PhotoRepository photoRepository,
     required WorkoutLogRepository workoutLogRepository,
-  })  : _telegramApi = telegramApi,
-        _keyStore = keyStore,
-        _crypto = crypto,
-        _settingsRepository = settingsRepository,
-        _photoRepository = photoRepository,
-        _workoutLogRepository = workoutLogRepository;
+  }) : _telegramApi = telegramApi,
+       _keyStore = keyStore,
+       _crypto = crypto,
+       _settingsRepository = settingsRepository,
+       _photoRepository = photoRepository,
+       _workoutLogRepository = workoutLogRepository;
 
   /// Called once per sync batch that had at least one successful upload
   /// (not per-photo, to avoid re-pinning on every item in a multi-photo
@@ -49,12 +49,19 @@ class BackupService {
     final settings = _settingsRepository.getOrCreate();
     final payload = BackupPayload(
       settings: SettingsBackupItem.fromEntity(settings),
-      photos: _photoRepository.getAllForBackup().map(PhotoBackupItem.fromEntity).toList(),
-      workoutLogs:
-          _workoutLogRepository.getAllForBackup().map(WorkoutLogBackupItem.fromEntity).toList(),
+      photos: _photoRepository
+          .getAllForBackup()
+          .map(PhotoBackupItem.fromEntity)
+          .toList(),
+      workoutLogs: _workoutLogRepository
+          .getAllForBackup()
+          .map(WorkoutLogBackupItem.fromEntity)
+          .toList(),
     );
 
-    final jsonBytes = Uint8List.fromList(utf8.encode(jsonEncode(payload.toJson())));
+    final jsonBytes = Uint8List.fromList(
+      utf8.encode(jsonEncode(payload.toJson())),
+    );
     final blob = await _crypto.encrypt(jsonBytes);
     final ref = await _telegramApi.sendDocument(
       botToken: botToken,
@@ -66,7 +73,11 @@ class BackupService {
 
     // Pin the new backup before touching the old one, so there is never a
     // moment with zero valid backups pinned if this fails partway through.
-    await _telegramApi.pinChatMessage(botToken: botToken, chatId: chatId, messageId: ref.messageId);
+    await _telegramApi.pinChatMessage(
+      botToken: botToken,
+      chatId: chatId,
+      messageId: ref.messageId,
+    );
 
     final previousMessageId = settings.lastBackupMessageId;
     if (previousMessageId != null && previousMessageId != ref.messageId) {
@@ -108,15 +119,22 @@ class BackupService {
     final pinned = chat.pinnedMessage;
     final document = pinned?.document;
     if (pinned == null || document == null) {
-      throw const NoBackupFoundException('No pinned backup found for this chat.');
+      throw const NoBackupFoundException(
+        'No pinned backup found for this chat.',
+      );
     }
 
-    final downloadUrl =
-        await _telegramApi.getFileDownloadUrl(botToken: botToken, fileId: document.fileId);
+    final downloadUrl = await _telegramApi.getFileDownloadUrl(
+      botToken: botToken,
+      fileId: document.fileId,
+    );
     final downloaded = await _telegramApi.downloadFile(downloadUrl);
 
     final keyBytes = base64Decode(recoveryCode.trim());
-    final jsonBytes = await _crypto.decryptWithExplicitKey(downloaded, keyBytes);
+    final jsonBytes = await _crypto.decryptWithExplicitKey(
+      downloaded,
+      keyBytes,
+    );
     final payload = BackupPayload.fromJson(
       jsonDecode(utf8.decode(jsonBytes)) as Map<String, dynamic>,
     );
@@ -131,8 +149,11 @@ class BackupService {
       ..lastBackupMessageId = pinned.messageId
       ..lastBackupAt = DateTime.now();
     await _settingsRepository.replaceForRestore(restoredSettings);
-    await _photoRepository.restoreAll(payload.photos.map((p) => p.toEntity()).toList());
-    await _workoutLogRepository
-        .restoreAll(payload.workoutLogs.map((w) => w.toEntity()).toList());
+    await _photoRepository.restoreAll(
+      payload.photos.map((p) => p.toEntity()).toList(),
+    );
+    await _workoutLogRepository.restoreAll(
+      payload.workoutLogs.map((w) => w.toEntity()).toList(),
+    );
   }
 }

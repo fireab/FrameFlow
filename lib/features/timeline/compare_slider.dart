@@ -43,7 +43,8 @@ class CompareSlider extends StatelessWidget {
             }
 
             return GestureDetector(
-              onHorizontalDragUpdate: (details) => handleDrag(details.localPosition),
+              onHorizontalDragUpdate: (details) =>
+                  handleDrag(details.localPosition),
               onTapDown: (details) => handleDrag(details.localPosition),
               child: Stack(
                 fit: StackFit.expand,
@@ -78,7 +79,13 @@ class CompareSlider extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 2))],
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -100,7 +107,8 @@ class _LeftClip extends CustomClipper<Rect> {
   Rect getClip(Size size) => Rect.fromLTWH(0, 0, width, size.height);
 
   @override
-  bool shouldReclip(covariant _LeftClip oldClipper) => oldClipper.width != width;
+  bool shouldReclip(covariant _LeftClip oldClipper) =>
+      oldClipper.width != width;
 }
 
 class _Pill extends StatelessWidget {
@@ -111,8 +119,19 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: AppColors.ink.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(8)),
-      child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
+      decoration: BoxDecoration(
+        color: AppColors.ink.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
     );
   }
 }

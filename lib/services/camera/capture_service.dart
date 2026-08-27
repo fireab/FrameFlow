@@ -23,7 +23,9 @@ class CaptureService {
   CameraController get controller {
     final c = _controller;
     if (c == null) {
-      throw const CaptureException('CaptureService.initialize() was not called.');
+      throw const CaptureException(
+        'CaptureService.initialize() was not called.',
+      );
     }
     return c;
   }
@@ -52,7 +54,9 @@ class CaptureService {
   Future<void> switchCamera() async {
     if (!hasMultipleLenses) return;
     final previousLens = _currentLens;
-    final next = previousLens == CameraLensDirection.back ? CameraLensDirection.front : CameraLensDirection.back;
+    final next = previousLens == CameraLensDirection.back
+        ? CameraLensDirection.front
+        : CameraLensDirection.back;
     try {
       await _start(_findLens(next));
     } catch (_) {

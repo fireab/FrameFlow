@@ -14,7 +14,12 @@ class CapturePreviewOverlay extends StatelessWidget {
   final VoidCallback onDiscard;
   final VoidCallback onSave;
 
-  const CapturePreviewOverlay({super.key, required this.bytes, required this.onDiscard, required this.onSave});
+  const CapturePreviewOverlay({
+    super.key,
+    required this.bytes,
+    required this.onDiscard,
+    required this.onSave,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,11 @@ class CapturePreviewOverlay extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: Image.memory(bytes, fit: BoxFit.cover, width: double.infinity),
+            child: Image.memory(
+              bytes,
+              fit: BoxFit.cover,
+              width: double.infinity,
+            ),
           ),
           SafeArea(
             top: false,
@@ -32,9 +41,17 @@ class CapturePreviewOverlay extends StatelessWidget {
               color: AppColors.background,
               child: Row(
                 children: [
-                  Expanded(child: PrimaryButton(label: 'Discard', outlined: true, onPressed: onDiscard)),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'Discard',
+                      outlined: true,
+                      onPressed: onDiscard,
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.base),
-                  Expanded(child: PrimaryButton(label: 'Save', onPressed: onSave)),
+                  Expanded(
+                    child: PrimaryButton(label: 'Save', onPressed: onSave),
+                  ),
                 ],
               ),
             ),

@@ -24,13 +24,18 @@ class WeekActivityBars extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Container(
-                      decoration: BoxDecoration(color: AppColors.panel, borderRadius: BorderRadius.circular(4)),
+                      decoration: BoxDecoration(
+                        color: AppColors.panel,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                       alignment: Alignment.bottomCenter,
                       child: FractionallySizedBox(
                         heightFactor: active ? 1.0 : 0.18,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: active ? AppColors.accent : AppColors.hairline,
+                            color: active
+                                ? AppColors.accent
+                                : AppColors.hairline,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -38,7 +43,14 @@ class WeekActivityBars extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(_labels[i], style: const TextStyle(fontFamily: 'Inter', fontSize: 9, color: AppColors.inkFainter)),
+                  Text(
+                    _labels[i],
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 9,
+                      color: AppColors.inkFainter,
+                    ),
+                  ),
                 ],
               ),
             ),

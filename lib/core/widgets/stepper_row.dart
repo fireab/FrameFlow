@@ -23,14 +23,21 @@ class StepperRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(color: AppColors.panel, borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
+      decoration: BoxDecoration(
+        color: AppColors.panel,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
             child: Text.rich(
               TextSpan(
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.ink),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  color: AppColors.ink,
+                ),
                 children: [TextSpan(text: labelBuilder(value))],
               ),
             ),
@@ -61,7 +68,10 @@ class _StepButton extends StatelessWidget {
       child: Container(
         width: 30,
         height: 30,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppSpacing.radiusSm)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        ),
         child: Icon(icon, size: 16, color: AppColors.ink),
       ),
     );

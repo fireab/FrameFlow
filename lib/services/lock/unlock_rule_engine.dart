@@ -10,17 +10,17 @@ enum LockRuleType { fixedDuration, fixedDate, milestone }
 
 extension LockRuleTypeSnapshot on LockRuleType {
   String get snapshotValue => switch (this) {
-        LockRuleType.fixedDuration => 'fixedDuration',
-        LockRuleType.fixedDate => 'fixedDate',
-        LockRuleType.milestone => 'milestone',
-      };
+    LockRuleType.fixedDuration => 'fixedDuration',
+    LockRuleType.fixedDate => 'fixedDate',
+    LockRuleType.milestone => 'milestone',
+  };
 
   static LockRuleType fromSnapshot(String value) => switch (value) {
-        'fixedDuration' => LockRuleType.fixedDuration,
-        'fixedDate' => LockRuleType.fixedDate,
-        'milestone' => LockRuleType.milestone,
-        _ => throw ArgumentError('Unknown lock rule snapshot: $value'),
-      };
+    'fixedDuration' => LockRuleType.fixedDuration,
+    'fixedDate' => LockRuleType.fixedDate,
+    'milestone' => LockRuleType.milestone,
+    _ => throw ArgumentError('Unknown lock rule snapshot: $value'),
+  };
 }
 
 /// Day-of-month presets shown in the UI, in the exact order the prototype

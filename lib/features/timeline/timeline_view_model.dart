@@ -28,18 +28,25 @@ List<DayGroup> groupUnlockedByDay(List<PhotoEntity> unlocked) {
     indicesByDay.putIfAbsent(day, () => []).add(i);
   }
   final sortedDays = indicesByDay.keys.toList()..sort();
-  return [for (final day in sortedDays) DayGroup(day: day, photoIndices: indicesByDay[day]!)];
+  return [
+    for (final day in sortedDays)
+      DayGroup(day: day, photoIndices: indicesByDay[day]!),
+  ];
 }
 
 /// Consecutive days (ending today or yesterday — a missed day today
 /// doesn't erase yesterday's streak until tomorrow) with at least one
 /// workout log entry.
 int computeStreak(List<WorkoutLogEntity> logs) {
-  final days = logs.map((l) => DateTime(l.loggedAt.year, l.loggedAt.month, l.loggedAt.day)).toSet();
+  final days = logs
+      .map((l) => DateTime(l.loggedAt.year, l.loggedAt.month, l.loggedAt.day))
+      .toSet();
   final today = DateTime.now();
   final todayDate = DateTime(today.year, today.month, today.day);
 
-  var cursor = days.contains(todayDate) ? todayDate : todayDate.subtract(const Duration(days: 1));
+  var cursor = days.contains(todayDate)
+      ? todayDate
+      : todayDate.subtract(const Duration(days: 1));
   if (!days.contains(cursor)) return 0;
 
   var streak = 0;
@@ -53,13 +60,17 @@ int computeStreak(List<WorkoutLogEntity> logs) {
 /// One bool per day for the last 7 days (oldest first), true if a workout
 /// was logged that day — drives the week-activity bar chart.
 List<bool> computeWeekActivity(List<WorkoutLogEntity> logs) {
-  final days = logs.map((l) => DateTime(l.loggedAt.year, l.loggedAt.month, l.loggedAt.day)).toSet();
+  final days = logs
+      .map((l) => DateTime(l.loggedAt.year, l.loggedAt.month, l.loggedAt.day))
+      .toSet();
   final today = DateTime.now();
   final todayDate = DateTime(today.year, today.month, today.day);
   // DateTime.weekday is 1=Monday..7=Sunday, so this lands on the Monday
   // that starts the current calendar week, keeping index 0..6 aligned to
   // the widget's fixed Mon..Sun labels regardless of which day it is today.
-  final mondayOfThisWeek = todayDate.subtract(Duration(days: todayDate.weekday - 1));
+  final mondayOfThisWeek = todayDate.subtract(
+    Duration(days: todayDate.weekday - 1),
+  );
   return List.generate(7, (i) {
     final day = mondayOfThisWeek.add(Duration(days: i));
     return days.contains(day);

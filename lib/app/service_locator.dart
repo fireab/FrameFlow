@@ -8,6 +8,7 @@ import '../services/camera/image_compressor.dart';
 import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
+import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
 import '../services/notifications/notification_service.dart';
 import '../services/storage/objectbox_store.dart';
@@ -30,20 +31,35 @@ Future<void> setupServiceLocator() async {
   getIt.registerSingleton<ObjectBoxStore>(objectBoxStore);
 
   getIt.registerLazySingleton<SecureKeyStore>(() => SecureKeyStore());
-  getIt.registerLazySingleton<CryptoService>(() => CryptoService(getIt<SecureKeyStore>()));
+  getIt.registerLazySingleton<CryptoService>(
+    () => CryptoService(getIt<SecureKeyStore>()),
+  );
+  getIt.registerLazySingleton<AppLockService>(
+    () => AppLockService(getIt<SecureKeyStore>()),
+  );
 
-  getIt.registerLazySingleton<PhotoRepository>(() => PhotoRepository(objectBoxStore.store));
-  getIt.registerLazySingleton<SettingsRepository>(() => SettingsRepository(objectBoxStore.store));
+  getIt.registerLazySingleton<PhotoRepository>(
+    () => PhotoRepository(objectBoxStore.store),
+  );
+  getIt.registerLazySingleton<SettingsRepository>(
+    () => SettingsRepository(objectBoxStore.store),
+  );
   getIt.registerLazySingleton<WorkoutLogRepository>(
-      () => WorkoutLogRepository(objectBoxStore.store));
+    () => WorkoutLogRepository(objectBoxStore.store),
+  );
 
   getIt.registerLazySingleton<TelegramClient>(() => TelegramClient());
-  getIt.registerLazySingleton<TelegramApi>(() => TelegramApi(getIt<TelegramClient>()));
+  getIt.registerLazySingleton<TelegramApi>(
+    () => TelegramApi(getIt<TelegramClient>()),
+  );
 
   getIt.registerLazySingleton<ConnectivityMonitor>(() => ConnectivityMonitor());
 
   getIt.registerLazySingleton<UnlockRuleEngine>(() {
-    final engine = UnlockRuleEngine(getIt<PhotoRepository>(), getIt<WorkoutLogRepository>());
+    final engine = UnlockRuleEngine(
+      getIt<PhotoRepository>(),
+      getIt<WorkoutLogRepository>(),
+    );
     // Milestone unlocks fire an immediate notification rather than a
     // scheduled one — wired here rather than baked into the engine so it
     // has no direct dependency on the notification plugin. Also triggers
@@ -58,21 +74,25 @@ Future<void> setupServiceLocator() async {
     return engine;
   });
 
-  getIt.registerLazySingleton<BackupService>(() => BackupService(
-        telegramApi: getIt<TelegramApi>(),
-        keyStore: getIt<SecureKeyStore>(),
-        crypto: getIt<CryptoService>(),
-        settingsRepository: getIt<SettingsRepository>(),
-        photoRepository: getIt<PhotoRepository>(),
-        workoutLogRepository: getIt<WorkoutLogRepository>(),
-      ));
+  getIt.registerLazySingleton<BackupService>(
+    () => BackupService(
+      telegramApi: getIt<TelegramApi>(),
+      keyStore: getIt<SecureKeyStore>(),
+      crypto: getIt<CryptoService>(),
+      settingsRepository: getIt<SettingsRepository>(),
+      photoRepository: getIt<PhotoRepository>(),
+      workoutLogRepository: getIt<WorkoutLogRepository>(),
+    ),
+  );
 
-  getIt.registerLazySingleton<SyncQueue>(() => SyncQueue(
-        telegramApi: getIt<TelegramApi>(),
-        keyStore: getIt<SecureKeyStore>(),
-        photoRepository: getIt<PhotoRepository>(),
-        onBatchHadSuccess: () => getIt<BackupService>().runBackupIfDue(),
-      ));
+  getIt.registerLazySingleton<SyncQueue>(
+    () => SyncQueue(
+      telegramApi: getIt<TelegramApi>(),
+      keyStore: getIt<SecureKeyStore>(),
+      photoRepository: getIt<PhotoRepository>(),
+      onBatchHadSuccess: () => getIt<BackupService>().runBackupIfDue(),
+    ),
+  );
 
   getIt.registerLazySingleton<NotificationService>(() => NotificationService());
   await getIt<NotificationService>().init();
@@ -80,13 +100,15 @@ Future<void> setupServiceLocator() async {
   getIt.registerLazySingleton<ImageCompressor>(() => ImageCompressor());
   getIt.registerLazySingleton<CaptureService>(() => CaptureService());
 
-  getIt.registerLazySingleton<CaptureFlowService>(() => CaptureFlowService(
-        compressor: getIt<ImageCompressor>(),
-        crypto: getIt<CryptoService>(),
-        photoRepository: getIt<PhotoRepository>(),
-        settingsRepository: getIt<SettingsRepository>(),
-        workoutLogRepository: getIt<WorkoutLogRepository>(),
-        unlockRuleEngine: getIt<UnlockRuleEngine>(),
-        enqueueForSync: (photoId) => getIt<SyncQueue>().enqueue(photoId),
-      ));
+  getIt.registerLazySingleton<CaptureFlowService>(
+    () => CaptureFlowService(
+      compressor: getIt<ImageCompressor>(),
+      crypto: getIt<CryptoService>(),
+      photoRepository: getIt<PhotoRepository>(),
+      settingsRepository: getIt<SettingsRepository>(),
+      workoutLogRepository: getIt<WorkoutLogRepository>(),
+      unlockRuleEngine: getIt<UnlockRuleEngine>(),
+      enqueueForSync: (photoId) => getIt<SyncQueue>().enqueue(photoId),
+    ),
+  );
 }

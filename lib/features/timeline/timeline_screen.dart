@@ -22,13 +22,21 @@ void _openActivityCalendar(BuildContext context) {
     PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 380),
       reverseTransitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (context, animation, secondaryAnimation) => const ActivityCalendarScreen(),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          const ActivityCalendarScreen(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(curved),
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.06),
+              end: Offset.zero,
+            ).animate(curved),
             child: ScaleTransition(
               scale: Tween<double>(begin: 0.97, end: 1).animate(curved),
               child: child,
@@ -57,8 +65,15 @@ class TimelineScreen extends ConsumerWidget {
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final workoutDays = workoutLogs.map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day)).toSet();
-    final photoDays = photos.map((p) => DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day)).toSet();
+    final workoutDays = workoutLogs
+        .map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day))
+        .toSet();
+    final photoDays = photos
+        .map(
+          (p) =>
+              DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day),
+        )
+        .toSet();
     final monthlyProgress = settings == null
         ? const MonthlyProgress(earnedPoints: 0, totalScheduledDays: 0)
         : computeMonthlyProgress(
@@ -89,7 +104,14 @@ class TimelineScreen extends ConsumerWidget {
                   children: [
                     const Text('Timeline', style: AppTextStyles.screenTitle),
                     const SizedBox(height: 3),
-                    Text(photoCountText(photos), style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.inkFaint)),
+                    Text(
+                      photoCountText(photos),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: AppColors.inkFaint,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -109,7 +131,13 @@ class TimelineScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusXxl),
-                  boxShadow: [BoxShadow(color: AppColors.ink.withValues(alpha: 0.08), blurRadius: 3, offset: const Offset(0, 1))],
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.ink.withValues(alpha: 0.08),
+                      blurRadius: 3,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
                 ),
                 child: Column(
                   children: [
@@ -124,17 +152,29 @@ class TimelineScreen extends ConsumerWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _Stat(value: '${computeStreak(workoutLogs)}', label: 'day streak'),
+                              _Stat(
+                                value: '${computeStreak(workoutLogs)}',
+                                label: 'day streak',
+                              ),
                               _Stat(value: '${photos.length}', label: 'photos'),
-                              _Stat(value: nextUnlockText(photos), label: 'next unlock'),
+                              _Stat(
+                                value: nextUnlockText(photos),
+                                label: 'next unlock',
+                              ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, size: 18, color: AppColors.inkFainter),
+                        const Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: AppColors.inkFainter,
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.screenGap),
-                    WeekActivityBars(activity: computeWeekActivity(workoutLogs)),
+                    WeekActivityBars(
+                      activity: computeWeekActivity(workoutLogs),
+                    ),
                   ],
                 ),
               ),
@@ -153,8 +193,12 @@ class TimelineScreen extends ConsumerWidget {
         Expanded(
           child: switch (view) {
             TimelineView.gallery => GalleryView(photos: photos),
-            TimelineView.compare => SingleChildScrollView(child: CompareView(photos: photos)),
-            TimelineView.slideshow => SingleChildScrollView(child: SlideshowView(photos: photos)),
+            TimelineView.compare => SingleChildScrollView(
+              child: CompareView(photos: photos),
+            ),
+            TimelineView.slideshow => SingleChildScrollView(
+              child: SlideshowView(photos: photos),
+            ),
           },
         ),
       ],
@@ -174,7 +218,14 @@ class _Stat extends StatelessWidget {
       children: [
         Text(value, style: AppTextStyles.statNumber),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: AppColors.inkFaint)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            color: AppColors.inkFaint,
+          ),
+        ),
       ],
     );
   }

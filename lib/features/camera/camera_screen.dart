@@ -44,13 +44,17 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
     final settings = ref.read(settingsProvider).valueOrNull;
     final photos = ref.read(photosProvider).valueOrNull;
-    if (settings == null || photos == null) return; // still loading — ignore the tap rather than guess
+    if (settings == null || photos == null) {
+      return; // still loading — ignore the tap rather than guess
+    }
 
-    final availability = checkCaptureAvailability(settings: settings, allPhotos: photos);
+    final availability = checkCaptureAvailability(
+      settings: settings,
+      allPhotos: photos,
+    );
     if (!availability.canCapture) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(availability.blockedReason!)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(availability.blockedReason!)));
       return;
     }
 
@@ -85,14 +89,21 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final captureState = ref.watch(appNotifierProvider.select((s) => s.captureState));
+    final captureState = ref.watch(
+      appNotifierProvider.select((s) => s.captureState),
+    );
     final notifier = ref.read(appNotifierProvider.notifier);
     final settingsAsync = ref.watch(settingsProvider);
     final photosAsync = ref.watch(photosProvider);
-    final availability = (settingsAsync.valueOrNull == null || photosAsync.valueOrNull == null)
+    final availability =
+        (settingsAsync.valueOrNull == null || photosAsync.valueOrNull == null)
         ? null
-        : checkCaptureAvailability(settings: settingsAsync.valueOrNull!, allPhotos: photosAsync.valueOrNull!);
-    final shutterDimmed = captureState != CaptureState.idle || availability?.canCapture == false;
+        : checkCaptureAvailability(
+            settings: settingsAsync.valueOrNull!,
+            allPhotos: photosAsync.valueOrNull!,
+          );
+    final shutterDimmed =
+        captureState != CaptureState.idle || availability?.canCapture == false;
 
     return Stack(
       children: [
@@ -102,21 +113,29 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               child: FutureBuilder<void>(
                 future: _initFuture,
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done || !_captureService.isInitialized) {
+                  if (snapshot.connectionState != ConnectionState.done ||
+                      !_captureService.isInitialized) {
                     return Container(
                       color: AppColors.ink,
                       alignment: Alignment.center,
                       child: const Text(
                         'camera preview\n(device camera access)',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: Colors.white70, height: 1.6),
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          color: Colors.white70,
+                          height: 1.6,
+                        ),
                       ),
                     );
                   }
                   return Stack(
                     fit: StackFit.expand,
                     children: [
-                      _CameraPreviewCover(controller: _captureService.controller),
+                      _CameraPreviewCover(
+                        controller: _captureService.controller,
+                      ),
                       if (_captureService.hasMultipleLenses)
                         Positioned(
                           top: 16,
@@ -136,9 +155,16 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                                     ? const SizedBox(
                                         width: 18,
                                         height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
                                       )
-                                    : const Icon(Icons.cameraswitch, color: Colors.white, size: 22),
+                                    : const Icon(
+                                        Icons.cameraswitch,
+                                        color: Colors.white,
+                                        size: 22,
+                                      ),
                               ),
                             ),
                           ),
@@ -162,9 +188,19 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                   child: Container(
                     width: 72,
                     height: 72,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 4)),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.accent, width: 4),
+                    ),
                     alignment: Alignment.center,
-                    child: Container(width: 56, height: 56, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: const BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -173,11 +209,20 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
         ),
         if (_pendingBytes != null)
           Positioned.fill(
-            child: CapturePreviewOverlay(bytes: _pendingBytes!, onDiscard: _onDiscardTap, onSave: _onSaveTap),
+            child: CapturePreviewOverlay(
+              bytes: _pendingBytes!,
+              onDiscard: _onDiscardTap,
+              onSave: _onSaveTap,
+            ),
           ),
-        if (captureState == CaptureState.busy) const Positioned.fill(child: CaptureBusyOverlay()),
+        if (captureState == CaptureState.busy)
+          const Positioned.fill(child: CaptureBusyOverlay()),
         if (captureState == CaptureState.done)
-          Positioned.fill(child: CaptureDoneOverlay(onBackToTimeline: notifier.backToTimeline)),
+          Positioned.fill(
+            child: CaptureDoneOverlay(
+              onBackToTimeline: notifier.backToTimeline,
+            ),
+          ),
       ],
     );
   }
@@ -202,8 +247,11 @@ class _CameraPreviewCover extends StatelessWidget {
     // The camera sensor always reports its size in landscape terms
     // (width > height) regardless of the device's current orientation, so
     // displaying it correctly here means swapping width/height first.
-    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
-    final displaySize = isLandscape ? previewSize : Size(previewSize.height, previewSize.width);
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    final displaySize = isLandscape
+        ? previewSize
+        : Size(previewSize.height, previewSize.width);
 
     return ClipRect(
       child: FittedBox(

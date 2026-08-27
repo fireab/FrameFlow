@@ -22,10 +22,10 @@ class TelegramClient {
   final int _maxAttempts;
 
   TelegramClient({Dio? dio, ExponentialBackoff? backoff, int maxAttempts = 5})
-      : _dio = dio ?? Dio(),
-        _backoff = backoff ?? ExponentialBackoff(),
-        _maxAttempts = maxAttempts,
-        assert(maxAttempts > 0);
+    : _dio = dio ?? Dio(),
+      _backoff = backoff ?? ExponentialBackoff(),
+      _maxAttempts = maxAttempts,
+      assert(maxAttempts > 0);
 
   String _baseUrl(String botToken) =>
       '${AppConstants.telegramApiBase}/bot$botToken';
@@ -34,37 +34,34 @@ class TelegramClient {
     String botToken,
     String method, {
     Map<String, dynamic>? query,
-  }) =>
-      _requestWithRetry(
-        () => _dio.get<Map<String, dynamic>>(
-          '${_baseUrl(botToken)}/$method',
-          queryParameters: query,
-        ),
-      );
+  }) => _requestWithRetry(
+    () => _dio.get<Map<String, dynamic>>(
+      '${_baseUrl(botToken)}/$method',
+      queryParameters: query,
+    ),
+  );
 
   Future<dynamic> postJson(
     String botToken,
     String method, {
     Map<String, dynamic>? body,
-  }) =>
-      _requestWithRetry(
-        () => _dio.post<Map<String, dynamic>>(
-          '${_baseUrl(botToken)}/$method',
-          data: body,
-        ),
-      );
+  }) => _requestWithRetry(
+    () => _dio.post<Map<String, dynamic>>(
+      '${_baseUrl(botToken)}/$method',
+      data: body,
+    ),
+  );
 
   Future<dynamic> postMultipart(
     String botToken,
     String method,
     FormData form,
-  ) =>
-      _requestWithRetry(
-        () => _dio.post<Map<String, dynamic>>(
-          '${_baseUrl(botToken)}/$method',
-          data: form,
-        ),
-      );
+  ) => _requestWithRetry(
+    () => _dio.post<Map<String, dynamic>>(
+      '${_baseUrl(botToken)}/$method',
+      data: form,
+    ),
+  );
 
   Future<dynamic> _requestWithRetry(
     Future<Response<Map<String, dynamic>>> Function() send,

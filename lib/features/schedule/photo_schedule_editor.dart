@@ -21,7 +21,10 @@ class PhotoScheduleEditor extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('PROGRESS PHOTO DAYS (UP TO ${AppNotifier.maxPhotoWeekdays})', style: AppTextStyles.label),
+        Text(
+          'PROGRESS PHOTO DAYS (UP TO ${AppNotifier.maxPhotoWeekdays})',
+          style: AppTextStyles.label,
+        ),
         const SizedBox(height: AppSpacing.lg),
         ChipRow(
           labels: weekdayLabels,
@@ -30,7 +33,11 @@ class PhotoScheduleEditor extends ConsumerWidget {
             final ok = notifier.togglePhotoWeekday(i);
             if (!ok) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('You can pick up to ${AppNotifier.maxPhotoWeekdays} photo days.')),
+                SnackBar(
+                  content: Text(
+                    'You can pick up to ${AppNotifier.maxPhotoWeekdays} photo days.',
+                  ),
+                ),
               );
             }
           },

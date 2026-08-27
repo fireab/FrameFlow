@@ -46,8 +46,8 @@ class OnboardingRhythmStep extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
           child: PrimaryButton(
-            label: 'Finish setup',
-            onPressed: notifier.finishOnboarding,
+            label: 'Continue',
+            onPressed: notifier.goRhythmToPinSetup,
           ),
         ),
       ],

@@ -28,10 +28,7 @@ class TelegramApi {
     final result = await _client.get(
       botToken,
       'getUpdates',
-      query: {
-        'offset': ?offset,
-        'timeout': timeoutSeconds,
-      },
+      query: {'offset': ?offset, 'timeout': timeoutSeconds},
     ) as List<dynamic>;
     return result
         .cast<Map<String, dynamic>>()
@@ -51,7 +48,11 @@ class TelegramApi {
     int? offset;
 
     while (DateTime.now().isBefore(deadline)) {
-      final updates = await getUpdates(botToken: botToken, offset: offset, timeoutSeconds: 5);
+      final updates = await getUpdates(
+        botToken: botToken,
+        offset: offset,
+        timeoutSeconds: 5,
+      );
       for (final update in updates) {
         offset = update.updateId + 1;
         final chatId = update.message?.chatId;
@@ -80,8 +81,11 @@ class TelegramApi {
       'caption': ?caption,
       'document': MultipartFile.fromBytes(bytes, filename: filename),
     });
-    final result =
-        await _client.postMultipart(botToken, 'sendDocument', form) as Map<String, dynamic>;
+    final result = await _client.postMultipart(
+      botToken,
+      'sendDocument',
+      form,
+    ) as Map<String, dynamic>;
     return TelegramFileRef.fromSendDocumentResult(result);
   }
 
@@ -89,8 +93,11 @@ class TelegramApi {
     required String botToken,
     required String fileId,
   }) async {
-    final result =
-        await _client.get(botToken, 'getFile', query: {'file_id': fileId}) as Map<String, dynamic>;
+    final result = await _client.get(
+      botToken,
+      'getFile',
+      query: {'file_id': fileId},
+    ) as Map<String, dynamic>;
     final info = TelegramFileInfo.fromJson(result);
     if ((info.fileSize ?? 0) > AppConstants.telegramGetFileLimitBytes) {
       throw TelegramFileTooLargeException(
@@ -120,9 +127,15 @@ class TelegramApi {
     return Uint8List.fromList(bytes);
   }
 
-  Future<TelegramChat> getChat({required String botToken, required int chatId}) async {
-    final result =
-        await _client.get(botToken, 'getChat', query: {'chat_id': chatId}) as Map<String, dynamic>;
+  Future<TelegramChat> getChat({
+    required String botToken,
+    required int chatId,
+  }) async {
+    final result = await _client.get(
+      botToken,
+      'getChat',
+      query: {'chat_id': chatId},
+    ) as Map<String, dynamic>;
     return TelegramChat.fromJson(result);
   }
 
@@ -131,30 +144,33 @@ class TelegramApi {
     required int chatId,
     required int messageId,
     bool disableNotification = true,
-  }) =>
-      _client.postJson(botToken, 'pinChatMessage', body: {
-        'chat_id': chatId,
-        'message_id': messageId,
-        'disable_notification': disableNotification,
-      });
+  }) => _client.postJson(
+    botToken,
+    'pinChatMessage',
+    body: {
+      'chat_id': chatId,
+      'message_id': messageId,
+      'disable_notification': disableNotification,
+    },
+  );
 
   Future<void> unpinChatMessage({
     required String botToken,
     required int chatId,
     required int messageId,
-  }) =>
-      _client.postJson(botToken, 'unpinChatMessage', body: {
-        'chat_id': chatId,
-        'message_id': messageId,
-      });
+  }) => _client.postJson(
+    botToken,
+    'unpinChatMessage',
+    body: {'chat_id': chatId, 'message_id': messageId},
+  );
 
   Future<void> deleteMessage({
     required String botToken,
     required int chatId,
     required int messageId,
-  }) =>
-      _client.postJson(botToken, 'deleteMessage', body: {
-        'chat_id': chatId,
-        'message_id': messageId,
-      });
+  }) => _client.postJson(
+    botToken,
+    'deleteMessage',
+    body: {'chat_id': chatId, 'message_id': messageId},
+  );
 }

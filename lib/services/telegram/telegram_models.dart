@@ -14,11 +14,11 @@ class TelegramUser {
   });
 
   factory TelegramUser.fromJson(Map<String, dynamic> json) => TelegramUser(
-        id: json['id'] as int,
-        isBot: json['is_bot'] as bool? ?? false,
-        firstName: json['first_name'] as String? ?? '',
-        username: json['username'] as String?,
-      );
+    id: json['id'] as int,
+    isBot: json['is_bot'] as bool? ?? false,
+    firstName: json['first_name'] as String? ?? '',
+    username: json['username'] as String?,
+  );
 }
 
 class TelegramMessage {
@@ -26,7 +26,11 @@ class TelegramMessage {
   final int chatId;
   final TelegramDocument? document;
 
-  TelegramMessage({required this.messageId, required this.chatId, this.document});
+  TelegramMessage({
+    required this.messageId,
+    required this.chatId,
+    this.document,
+  });
 
   factory TelegramMessage.fromJson(Map<String, dynamic> json) {
     final chat = json['chat'] as Map<String, dynamic>?;
@@ -52,7 +56,8 @@ class TelegramDocument {
     this.fileName,
   });
 
-  factory TelegramDocument.fromJson(Map<String, dynamic> json) => TelegramDocument(
+  factory TelegramDocument.fromJson(Map<String, dynamic> json) =>
+      TelegramDocument(
         fileId: json['file_id'] as String,
         fileUniqueId: json['file_unique_id'] as String,
         fileSize: json['file_size'] as int?,
@@ -84,7 +89,12 @@ class TelegramChat {
   final String? title;
   final TelegramMessage? pinnedMessage;
 
-  TelegramChat({required this.id, required this.type, this.title, this.pinnedMessage});
+  TelegramChat({
+    required this.id,
+    required this.type,
+    this.title,
+    this.pinnedMessage,
+  });
 
   factory TelegramChat.fromJson(Map<String, dynamic> json) {
     final pinned = json['pinned_message'] as Map<String, dynamic>?;
@@ -112,7 +122,9 @@ class TelegramFileRef {
     this.fileSize,
   });
 
-  factory TelegramFileRef.fromSendDocumentResult(Map<String, dynamic> resultJson) {
+  factory TelegramFileRef.fromSendDocumentResult(
+    Map<String, dynamic> resultJson,
+  ) {
     final doc = resultJson['document'] as Map<String, dynamic>;
     return TelegramFileRef(
       fileId: doc['file_id'] as String,
@@ -130,7 +142,8 @@ class TelegramFileInfo {
 
   TelegramFileInfo({required this.fileId, this.fileSize, this.filePath});
 
-  factory TelegramFileInfo.fromJson(Map<String, dynamic> json) => TelegramFileInfo(
+  factory TelegramFileInfo.fromJson(Map<String, dynamic> json) =>
+      TelegramFileInfo(
         fileId: json['file_id'] as String,
         fileSize: json['file_size'] as int?,
         filePath: json['file_path'] as String?,

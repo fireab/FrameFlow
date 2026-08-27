@@ -20,8 +20,18 @@ class AppToast extends StatelessWidget {
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(AppSpacing.radiusPill)),
-          child: Text(text!, style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: Colors.white)),
+          decoration: BoxDecoration(
+            color: AppColors.ink,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+          ),
+          child: Text(
+            text!,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );

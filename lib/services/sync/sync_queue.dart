@@ -42,10 +42,10 @@ class SyncQueue {
     required PhotoRepository photoRepository,
     ExponentialBackoff? backoff,
     this.onBatchHadSuccess,
-  })  : _telegramApi = telegramApi,
-        _keyStore = keyStore,
-        _photoRepository = photoRepository,
-        _backoff = backoff ?? ExponentialBackoff();
+  }) : _telegramApi = telegramApi,
+       _keyStore = keyStore,
+       _photoRepository = photoRepository,
+       _backoff = backoff ?? ExponentialBackoff();
 
   /// Called right after `CaptureFlowService` writes a new photo row.
   /// Schedules a constrained one-off `workmanager` task as a durability
@@ -107,7 +107,9 @@ class SyncQueue {
         succeeded++;
       } catch (e) {
         photo.uploadAttempts += 1;
-        photo.nextAttemptAt = DateTime.now().add(_backoff.nextDelay(photo.uploadAttempts));
+        photo.nextAttemptAt = DateTime.now().add(
+          _backoff.nextDelay(photo.uploadAttempts),
+        );
         photo.lastError = e.toString();
         await _photoRepository.update(photo);
         failed++;

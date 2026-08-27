@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../schedule/gym_schedule_editor.dart';
 import '../schedule/lock_rule_editor.dart';
 import '../schedule/photo_schedule_editor.dart';
+import 'app_lock_section.dart';
 import 'disconnect_section.dart';
 import 'expandable_setting_row.dart';
 import 'profile_row.dart';
@@ -42,7 +43,10 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ExpandableSettingRow(
             title: 'Photo schedule',
-            summary: photoSummary(state.photoWeekdays, state.photoTimeMinutesOfDay),
+            summary: photoSummary(
+              state.photoWeekdays,
+              state.photoTimeMinutesOfDay,
+            ),
             expanded: state.settingsExpanded == SettingsSection.photo,
             onTap: notifier.togglePhotoExpand,
             child: const PhotoScheduleEditor(),
@@ -60,6 +64,7 @@ class SettingsScreen extends ConsumerWidget {
             child: const LockRuleEditor(),
           ),
           _StaticRow(label: 'Backup', value: _backupSummary(lastBackupAt)),
+          const AppLockSection(),
           const SizedBox(height: AppSpacing.xxl),
           const DisconnectSection(),
         ],
@@ -86,12 +91,28 @@ class _StaticRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.hairline))),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.hairline)),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: AppColors.ink)),
-          Text(value, style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: AppColors.inkFaint)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              color: AppColors.ink,
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              color: AppColors.inkFaint,
+            ),
+          ),
         ],
       ),
     );

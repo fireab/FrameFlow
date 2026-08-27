@@ -1,7 +1,8 @@
 import '../../services/storage/entities/photo_entity.dart';
 import '../../services/storage/entities/settings_entity.dart';
 
-bool isSameCalendarDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+bool isSameCalendarDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 int countPhotosCapturedOn(List<PhotoEntity> photos, DateTime day) =>
     photos.where((p) => isSameCalendarDay(p.capturedAt, day)).length;
@@ -21,11 +22,17 @@ int todayWeekdayIndex() => DateTime.now().weekday % 7;
   required List<PhotoEntity> allPhotos,
 }) {
   if (!settings.photoWeekdays[todayWeekdayIndex()]) {
-    return (canCapture: false, blockedReason: "Today isn't one of your scheduled photo days.");
+    return (
+      canCapture: false,
+      blockedReason: "Today isn't one of your scheduled photo days.",
+    );
   }
   final capturedToday = countPhotosCapturedOn(allPhotos, DateTime.now());
   if (capturedToday >= settings.maxPhotosPerDay) {
-    return (canCapture: false, blockedReason: "You've reached today's photo limit.");
+    return (
+      canCapture: false,
+      blockedReason: "You've reached today's photo limit.",
+    );
   }
   return (canCapture: true, blockedReason: null);
 }

@@ -11,10 +11,17 @@ class SecureKeyStore {
   static const _chatIdKey = 'ff.telegram.chat_id';
   static const _aesKeyKey = 'ff.crypto.aes_key_b64';
 
+  /// App-lock PIN — a salted hash only, never the PIN itself. Deliberately
+  /// unrelated to the AES key above: forgetting the PIN must never risk
+  /// the actual encrypted data, only this device's UI gate. See
+  /// `AppLockService`.
+  static const _pinHashKey = 'ff.applock.pin_hash_b64';
+  static const _pinSaltKey = 'ff.applock.pin_salt_b64';
+
   final FlutterSecureStorage _storage;
 
   SecureKeyStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   Future<void> saveBotToken(String token) =>
       _storage.write(key: _tokenKey, value: token);
@@ -51,10 +58,28 @@ class SecureKeyStore {
     return token != null && chatId != null && key != null;
   }
 
-  /// Wipes all three secrets — used by "Disconnect Telegram".
+  Future<void> savePinHash(String hashB64) =>
+      _storage.write(key: _pinHashKey, value: hashB64);
+
+  Future<String?> readPinHash() => _storage.read(key: _pinHashKey);
+
+  Future<void> savePinSalt(String saltB64) =>
+      _storage.write(key: _pinSaltKey, value: saltB64);
+
+  Future<String?> readPinSalt() => _storage.read(key: _pinSaltKey);
+
+  Future<void> clearPin() async {
+    await _storage.delete(key: _pinHashKey);
+    await _storage.delete(key: _pinSaltKey);
+  }
+
+  /// Wipes all three BYOT secrets plus the app-lock PIN — used by
+  /// "Disconnect Telegram", which resets this device back to a pre-
+  /// onboarding state entirely.
   Future<void> clearAll() async {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _chatIdKey);
     await _storage.delete(key: _aesKeyKey);
+    await clearPin();
   }
 }

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../state/app_state.dart';
 import '../../state/providers.dart';
 import 'onboarding_connect_step.dart';
+import 'onboarding_pin_setup_step.dart';
 import 'onboarding_recovery_code_step.dart';
 import 'onboarding_restore_step.dart';
 import 'onboarding_rhythm_step.dart';
@@ -26,6 +27,7 @@ class OnboardingFlow extends ConsumerWidget {
           OnboardingStep.restorePrompt => const OnboardingRestoreStep(),
           OnboardingStep.recoveryCode => const OnboardingRecoveryCodeStep(),
           OnboardingStep.rhythm => const OnboardingRhythmStep(),
+          OnboardingStep.pinSetup => const OnboardingPinSetupStep(),
         },
       ),
     );

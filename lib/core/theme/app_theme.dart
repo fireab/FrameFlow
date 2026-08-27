@@ -16,9 +16,7 @@ class AppTheme {
         surface: AppColors.surface,
       ),
       fontFamily: AppTextStyles.inter,
-      textTheme: const TextTheme(
-        bodyMedium: AppTextStyles.bodySmall,
-      ),
+      textTheme: const TextTheme(bodyMedium: AppTextStyles.bodySmall),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.ink,

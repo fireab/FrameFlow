@@ -10,7 +10,12 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool outlined;
 
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.outlined = false});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.outlined = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +35,9 @@ class PrimaryButton extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: outlined ? AppTextStyles.button.copyWith(color: AppColors.accent) : AppTextStyles.button,
+            style: outlined
+                ? AppTextStyles.button.copyWith(color: AppColors.accent)
+                : AppTextStyles.button,
           ),
         ),
       ),

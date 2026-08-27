@@ -10,10 +10,17 @@ class TimePickerRow extends StatelessWidget {
   final int minutesOfDay;
   final void Function(int minutesOfDay) onChanged;
 
-  const TimePickerRow({super.key, required this.minutesOfDay, required this.onChanged});
+  const TimePickerRow({
+    super.key,
+    required this.minutesOfDay,
+    required this.onChanged,
+  });
 
   Future<void> _pick(BuildContext context) async {
-    final initial = TimeOfDay(hour: minutesOfDay ~/ 60, minute: minutesOfDay % 60);
+    final initial = TimeOfDay(
+      hour: minutesOfDay ~/ 60,
+      minute: minutesOfDay % 60,
+    );
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null) {
       onChanged(picked.hour * 60 + picked.minute);
@@ -26,17 +33,36 @@ class TimePickerRow extends StatelessWidget {
       onTap: () => _pick(context),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(color: AppColors.panel, borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
+        decoration: BoxDecoration(
+          color: AppColors.panel,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(minutesToLabel(minutesOfDay), style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            Text(
+              minutesToLabel(minutesOfDay),
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
             const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.access_time, size: 16, color: AppColors.accent),
                 SizedBox(width: 6),
-                Text('Change', style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.accent)),
+                Text(
+                  'Change',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accent,
+                  ),
+                ),
               ],
             ),
           ],

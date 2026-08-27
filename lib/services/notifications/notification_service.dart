@@ -14,27 +14,30 @@ import 'notification_ids.dart';
 /// edit, and after backup restore) rather than being scattered across
 /// call sites.
 class NotificationService {
-  static const AndroidNotificationChannel _gymChannel = AndroidNotificationChannel(
-    'gym_channel',
-    'Gym reminders',
-    description: 'Reminds you when it\'s time to hit the gym.',
-  );
-  static const AndroidNotificationChannel _photoChannel = AndroidNotificationChannel(
-    'photo_channel',
-    'Photo reminders',
-    description: 'Reminds you when it\'s time for your progress photo.',
-  );
-  static const AndroidNotificationChannel _unlockChannel = AndroidNotificationChannel(
-    _unlockChannelId,
-    _unlockChannelName,
-    description: 'Tells you when a locked photo becomes viewable.',
-  );
+  static const AndroidNotificationChannel _gymChannel =
+      AndroidNotificationChannel(
+        'gym_channel',
+        'Gym reminders',
+        description: 'Reminds you when it\'s time to hit the gym.',
+      );
+  static const AndroidNotificationChannel _photoChannel =
+      AndroidNotificationChannel(
+        'photo_channel',
+        'Photo reminders',
+        description: 'Reminds you when it\'s time for your progress photo.',
+      );
+  static const AndroidNotificationChannel _unlockChannel =
+      AndroidNotificationChannel(
+        _unlockChannelId,
+        _unlockChannelName,
+        description: 'Tells you when a locked photo becomes viewable.',
+      );
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _exactAlarmsGranted = false;
 
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   /// Must run before any scheduling call — timezone init first (a very
   /// easy step to skip that silently produces wrong-time notifications),
@@ -50,21 +53,25 @@ class NotificationService {
       const InitializationSettings(android: androidInit, iOS: iosInit),
     );
 
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(_gymChannel);
       await androidPlugin.createNotificationChannel(_photoChannel);
       await androidPlugin.createNotificationChannel(_unlockChannel);
       await androidPlugin.requestNotificationsPermission();
-      _exactAlarmsGranted = await androidPlugin.requestExactAlarmsPermission() ?? false;
+      _exactAlarmsGranted =
+          await androidPlugin.requestExactAlarmsPermission() ?? false;
     }
   }
 
   /// Falls back to inexact scheduling rather than failing to schedule at
   /// all when the user has denied the exact-alarm permission.
-  AndroidScheduleMode get _scheduleMode =>
-      _exactAlarmsGranted ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+  AndroidScheduleMode get _scheduleMode => _exactAlarmsGranted
+      ? AndroidScheduleMode.exactAllowWhileIdle
+      : AndroidScheduleMode.inexactAllowWhileIdle;
 
   /// Fired by `AppLifecycleSyncTrigger`'s catch-up check when today's gym
   /// time has already passed but the scheduled background alarm never
@@ -72,20 +79,27 @@ class NotificationService {
   /// gap — see that class's doc comment). A plain `.show()`, not
   /// `zonedSchedule` — this fires immediately, there's nothing to wait for.
   Future<void> showImmediateGymReminder() => _plugin.show(
-        NotificationIds.gymCatchUp,
-        'Gym time',
-        "It's time to hit the gym.",
-        NotificationDetails(android: AndroidNotificationDetails(_gymChannel.id, _gymChannel.name)),
-      );
+    NotificationIds.gymCatchUp,
+    'Gym time',
+    "It's time to hit the gym.",
+    NotificationDetails(
+      android: AndroidNotificationDetails(_gymChannel.id, _gymChannel.name),
+    ),
+  );
 
   Future<void> showImmediatePhotoReminder() => _plugin.show(
-        NotificationIds.photoCatchUp,
-        'Photo time',
-        'Time for your progress photo.',
-        NotificationDetails(android: AndroidNotificationDetails(_photoChannel.id, _photoChannel.name)),
-      );
+    NotificationIds.photoCatchUp,
+    'Photo time',
+    'Time for your progress photo.',
+    NotificationDetails(
+      android: AndroidNotificationDetails(_photoChannel.id, _photoChannel.name),
+    ),
+  );
 
-  Future<void> scheduleGymReminders(List<bool> weekdays, int minutesOfDay) async {
+  Future<void> scheduleGymReminders(
+    List<bool> weekdays,
+    int minutesOfDay,
+  ) async {
     for (var weekdayIndex = 0; weekdayIndex < 7; weekdayIndex++) {
       final id = NotificationIds.gymReminder(weekdayIndex);
       if (!weekdays[weekdayIndex]) {
@@ -103,7 +117,10 @@ class NotificationService {
     }
   }
 
-  Future<void> schedulePhotoReminders(List<bool> weekdays, int minutesOfDay) async {
+  Future<void> schedulePhotoReminders(
+    List<bool> weekdays,
+    int minutesOfDay,
+  ) async {
     for (var weekdayIndex = 0; weekdayIndex < 7; weekdayIndex++) {
       final id = NotificationIds.photoReminder(weekdayIndex);
       if (!weekdays[weekdayIndex]) {
@@ -143,7 +160,10 @@ class NotificationService {
       'A progress photo is ready to view.',
       scheduled,
       const NotificationDetails(
-        android: AndroidNotificationDetails(_unlockChannelId, _unlockChannelName),
+        android: AndroidNotificationDetails(
+          _unlockChannelId,
+          _unlockChannelName,
+        ),
       ),
       androidScheduleMode: _scheduleMode,
     );
@@ -155,12 +175,16 @@ class NotificationService {
       'Photo unlocked',
       'A progress photo is ready to view.',
       const NotificationDetails(
-        android: AndroidNotificationDetails(_unlockChannelId, _unlockChannelName),
+        android: AndroidNotificationDetails(
+          _unlockChannelId,
+          _unlockChannelName,
+        ),
       ),
     );
   }
 
-  Future<void> cancelUnlockAlert(int notificationId) => _plugin.cancel(notificationId);
+  Future<void> cancelUnlockAlert(int notificationId) =>
+      _plugin.cancel(notificationId);
 
   /// The single idempotent resync point — call on app startup, after any
   /// schedule/lock-rule edit, and after a backup restore. Milestone photos
@@ -170,12 +194,18 @@ class NotificationService {
     required SettingsEntity settings,
     required List<PhotoEntity> allPhotos,
   }) async {
-    await scheduleGymReminders(settings.gymWeekdays, settings.gymTimeMinutesOfDay);
-    await schedulePhotoReminders(settings.photoWeekdays, settings.photoTimeMinutesOfDay);
+    await scheduleGymReminders(
+      settings.gymWeekdays,
+      settings.gymTimeMinutesOfDay,
+    );
+    await schedulePhotoReminders(
+      settings.photoWeekdays,
+      settings.photoTimeMinutesOfDay,
+    );
 
     for (final photo in allPhotos) {
-      final isScheduledType = photo.lockRuleTypeSnapshot !=
-          LockRuleType.milestone.snapshotValue;
+      final isScheduledType =
+          photo.lockRuleTypeSnapshot != LockRuleType.milestone.snapshotValue;
       if (isScheduledType && photo.isLocked) {
         await scheduleUnlockAlert(photo);
       }
@@ -193,7 +223,9 @@ class NotificationService {
     final now = tz.TZDateTime.now(tz.local);
     // Dart's DateTime.weekday is 1=Monday..7=Sunday; the prototype (and our
     // SettingsEntity) use 0=Sunday..6=Saturday, so Sunday needs remapping.
-    final targetDartWeekday = weekdayIndex == 0 ? DateTime.sunday : weekdayIndex;
+    final targetDartWeekday = weekdayIndex == 0
+        ? DateTime.sunday
+        : weekdayIndex;
 
     var scheduled = tz.TZDateTime(
       tz.local,
@@ -212,7 +244,9 @@ class NotificationService {
       title,
       body,
       scheduled,
-      NotificationDetails(android: AndroidNotificationDetails(channel.id, channel.name)),
+      NotificationDetails(
+        android: AndroidNotificationDetails(channel.id, channel.name),
+      ),
       androidScheduleMode: _scheduleMode,
       matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
     );

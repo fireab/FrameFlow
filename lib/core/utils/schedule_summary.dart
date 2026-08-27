@@ -1,6 +1,18 @@
-const List<String> weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const List<String> weekdayLabels = [
+  'Sun',
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+];
 
-const List<String> lockRuleLabels = ['Fixed duration', 'Fixed date', 'Milestone'];
+const List<String> lockRuleLabels = [
+  'Fixed duration',
+  'Fixed date',
+  'Milestone',
+];
 
 /// Given directly in the prototype source — 1st / 15th / Last day.
 const List<String> lockDatePresetLabels = ['1st', '15th', 'Last day'];

@@ -12,7 +12,12 @@ class SelectorChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const SelectorChip({super.key, required this.label, required this.selected, required this.onTap});
+  const SelectorChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,11 +28,15 @@ class SelectorChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-          border: Border.all(color: selected ? Colors.transparent : AppColors.hairline),
+          border: Border.all(
+            color: selected ? Colors.transparent : AppColors.hairline,
+          ),
         ),
         child: Text(
           label,
-          style: AppTextStyles.chip.copyWith(color: selected ? Colors.white : AppColors.ink),
+          style: AppTextStyles.chip.copyWith(
+            color: selected ? Colors.white : AppColors.ink,
+          ),
         ),
       ),
     );
@@ -39,7 +48,12 @@ class ChipRow extends StatelessWidget {
   final bool Function(int index) isSelected;
   final void Function(int index) onSelect;
 
-  const ChipRow({super.key, required this.labels, required this.isSelected, required this.onSelect});
+  const ChipRow({
+    super.key,
+    required this.labels,
+    required this.isSelected,
+    required this.onSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +62,11 @@ class ChipRow extends StatelessWidget {
       runSpacing: AppSpacing.md,
       children: List.generate(
         labels.length,
-        (i) => SelectorChip(label: labels[i], selected: isSelected(i), onTap: () => onSelect(i)),
+        (i) => SelectorChip(
+          label: labels[i],
+          selected: isSelected(i),
+          onTap: () => onSelect(i),
+        ),
       ),
     );
   }

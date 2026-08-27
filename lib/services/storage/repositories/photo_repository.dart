@@ -58,9 +58,11 @@ class PhotoRepository {
     final startOfDay = DateTime(day.year, day.month, day.day);
     final startOfNextDay = startOfDay.add(const Duration(days: 1));
     return _box
-        .query(PhotoEntity_.capturedAt
-            .greaterOrEqualDate(startOfDay)
-            .and(PhotoEntity_.capturedAt.lessThanDate(startOfNextDay)))
+        .query(
+          PhotoEntity_.capturedAt
+              .greaterOrEqualDate(startOfDay)
+              .and(PhotoEntity_.capturedAt.lessThanDate(startOfNextDay)),
+        )
         .build()
         .count();
   }
