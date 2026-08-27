@@ -1,0 +1,92 @@
+name: Manual build (Android + iOS)
+
+# Manual only — no push/PR trigger. Run from the Actions tab's
+# "Run workflow" button.
+on:
+  workflow_dispatch: {}
+
+env:
+  # Pin to what's actually used for local development so CI can't drift
+  # onto a newer Flutter that behaves differently without anyone noticing.
+  # Bump deliberately (and re-verify locally first) when upgrading.
+  FLUTTER_VERSION: "3.47.1"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      # `lib/objectbox.g.dart` / `lib/objectbox-model.json` are committed
+      # to the repo, so no `build_runner` codegen step is needed here.
+      #
+      # There's no release keystore configured (android/app/build.gradle
+      # deliberately falls back to the debug signing config for release
+      # builds — same as every local build this project has shipped so
+      # far) so this needs no signing secrets and installs the same way
+      # `adb install -r` already does on a real device.
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frameflow-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      # No Apple Developer account / signing certificate is wired up yet,
+      # so this is an UNSIGNED build — it proves the app still compiles
+      # cleanly for iOS and catches iOS-only errors, but the artifact
+      # below can't be installed on a physical iPhone as-is. Installing
+      # on a real device needs your own Apple ID resigning it (e.g. via
+      # AltStore/Sideloadly, or opening the project in Xcode on a Mac) —
+      # or, for a proper TestFlight-ready .ipa, adding a certificate +
+      # provisioning profile as repo secrets and switching this step to a
+      # signed `flutter build ipa` (ask before doing that — it's a real
+      # setup lift, and needs a paid Apple Developer account).
+      - run: flutter build ios --release --no-codesign
+
+      # Package the unsigned Runner.app into a Payload/ folder, the shape
+      # every .ipa is internally — makes the artifact something a
+      # resigning tool can actually consume, not just a loose .app.
+      - name: Package unsigned .app as an .ipa-shaped archive
+        run: |
+          set -euo pipefail
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -r Runner.app Payload/
+          zip -r ../../../FrameFlow-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frameflow-ios-unsigned-ipa
+          path: FrameFlow-unsigned.ipa
+          if-no-files-found: error
