@@ -66,8 +66,6 @@ List<bool> computeWeekActivity(List<WorkoutLogEntity> logs) {
   });
 }
 
-int milestoneGoal(SettingsEntity settings) => settings.lockRuleMilestoneThreshold ?? 12;
-
 String nextUnlockText(List<PhotoEntity> photos) {
   final lockedDaysLeft = photos
       .where((p) => p.isLocked && p.unlockDate != null)

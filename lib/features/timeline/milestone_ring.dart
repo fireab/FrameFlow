@@ -6,15 +6,21 @@ import '../../core/theme/app_colors.dart';
 
 /// CSS `conic-gradient()` equivalent via a built-in [SweepGradient],
 /// rotated -90° so 0% aligns to 12 o'clock like the CSS default origin.
+/// Generic progress ring — the caller decides what the fraction and center
+/// labels mean (e.g. this month's completion percentage).
 class MilestoneRing extends StatelessWidget {
-  final int workoutsLogged;
-  final int goal;
+  final double fraction; // 0..1
+  final String primaryText;
 
-  const MilestoneRing({super.key, required this.workoutsLogged, required this.goal});
+  const MilestoneRing({
+    super.key,
+    required this.fraction,
+    required this.primaryText,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final fraction = goal <= 0 ? 0.0 : (workoutsLogged / goal).clamp(0.0, 1.0);
+    final clamped = fraction.clamp(0.0, 1.0);
     return SizedBox(
       width: 56,
       height: 56,
@@ -28,7 +34,7 @@ class MilestoneRing extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: SweepGradient(
                   colors: [AppColors.accent, AppColors.hairline],
-                  stops: [fraction, fraction],
+                  stops: [clamped, clamped],
                 ),
               ),
             ),
@@ -37,12 +43,16 @@ class MilestoneRing extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('$workoutsLogged', style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                Text('/$goal', style: const TextStyle(fontFamily: 'Inter', fontSize: 8, color: AppColors.inkFaint)),
-              ],
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  primaryText,
+                  style: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+                ),
+              ),
             ),
           ),
         ],

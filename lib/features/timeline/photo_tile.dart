@@ -17,6 +17,7 @@ class PhotoTile extends StatelessWidget {
   final PhotoEntity photo;
   final DateTime firstCaptureAt;
   final int index;
+  final int currentWorkoutCount;
   final VoidCallback? onTapLocked;
   final VoidCallback? onTapUnlocked;
 
@@ -25,6 +26,7 @@ class PhotoTile extends StatelessWidget {
     required this.photo,
     required this.firstCaptureAt,
     required this.index,
+    required this.currentWorkoutCount,
     this.onTapLocked,
     this.onTapUnlocked,
   });
@@ -41,7 +43,7 @@ class PhotoTile extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (photo.isLocked) _placeholderStripes(index) else UnlockedPhotoImage(key: ValueKey(photo.id), photo: photo),
-              if (photo.isLocked) _LockedOverlay(text: daysUntilUnlockText(photo) ?? 'Locked'),
+              if (photo.isLocked) _LockedOverlay(text: lockedTileText(photo, currentWorkoutCount)),
               if (!photo.isLocked) _UnlockedOverlay(label: dayLabel(photo, firstCaptureAt)),
             ],
           ),

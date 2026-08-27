@@ -217,19 +217,12 @@ class _CalendarGrid extends StatelessWidget {
         .map((p) => DateTime(p.unlockDate!.year, p.unlockDate!.month, p.unlockDate!.day))
         .toSet();
 
-    // The earliest of: when onboarding finished, the first logged workout,
-    // the first captured photo. Falling back to the earliest real activity
-    // (rather than just `settings.trackingStartedAt`) means existing users
-    // who onboarded before this field existed still see their real history
-    // instead of every past day being blanked out.
-    final activitySignals = <DateTime>[
-      if (settings.trackingStartedAt != null) settings.trackingStartedAt!,
-      ...workoutDays,
-      ...photoDays,
-    ];
-    final trackingStartedAt = activitySignals.isEmpty
-        ? today
-        : activitySignals.reduce((a, b) => a.isBefore(b) ? a : b);
+    final trackingStartedAt = resolveTrackingStart(
+      trackingStartedAt: settings.trackingStartedAt,
+      workoutDays: workoutDays,
+      photoDays: photoDays,
+      today: today,
+    );
 
     return Column(
       children: [

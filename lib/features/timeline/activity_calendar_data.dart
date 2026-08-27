@@ -50,3 +50,79 @@ DayActivity computeDayActivity({
     photo: levelFor(photoScheduled, hasPhoto),
   );
 }
+
+/// The earliest of: when onboarding finished, the first logged workout,
+/// the first captured photo. Falling back to the earliest real activity
+/// (rather than just `settings.trackingStartedAt`) means existing users
+/// who onboarded before that field existed still see their real history
+/// instead of every past day being blanked out. Shared by the calendar
+/// grid and the monthly progress ring so both agree on where "the past"
+/// stops being ignored.
+DateTime resolveTrackingStart({
+  required DateTime? trackingStartedAt,
+  required Iterable<DateTime> workoutDays,
+  required Iterable<DateTime> photoDays,
+  required DateTime today, // normalized to midnight, used as the fallback when there's no signal at all
+}) {
+  final signals = <DateTime>[
+    ?trackingStartedAt,
+    ...workoutDays,
+    ...photoDays,
+  ];
+  if (signals.isEmpty) return today;
+  return signals.reduce((a, b) => a.isBefore(b) ? a : b);
+}
+
+/// Points earned this month against points possible, driving the Timeline
+/// stats ring. Every calendar day with at least one scheduled obligation
+/// (gym and/or photo) is worth exactly 1 point, regardless of whether it
+/// has one or two obligations: a day with only one thing scheduled earns
+/// the full point for doing that one thing, while a day with both earns
+/// 0.5 per obligation — so doing both on the same day is not worth more
+/// than doing the one thing on a single-obligation day. Days before
+/// [resolveTrackingStart] and days after [today] are excluded entirely.
+class MonthlyProgress {
+  final double earnedPoints;
+  final int totalScheduledDays;
+
+  const MonthlyProgress({required this.earnedPoints, required this.totalScheduledDays});
+
+  double get fraction => totalScheduledDays == 0 ? 0.0 : (earnedPoints / totalScheduledDays).clamp(0.0, 1.0);
+  int get percent => (fraction * 100).round();
+}
+
+MonthlyProgress computeMonthlyProgress({
+  required DateTime today, // normalized to midnight
+  required DateTime trackingStartedAt, // normalized to midnight, already resolved via resolveTrackingStart
+  required List<bool> gymWeekdays,
+  required List<bool> photoWeekdays,
+  required Set<DateTime> workoutDays,
+  required Set<DateTime> photoDays,
+}) {
+  final monthStart = DateTime(today.year, today.month, 1);
+  final rangeStart = trackingStartedAt.isAfter(monthStart) ? trackingStartedAt : monthStart;
+
+  var earned = 0.0;
+  var totalDays = 0;
+
+  for (var day = rangeStart; !day.isAfter(today); day = day.add(const Duration(days: 1))) {
+    final weekdayIndex = day.weekday % 7; // 0=Sunday..6=Saturday
+    final gymScheduled = gymWeekdays[weekdayIndex];
+    final photoScheduled = photoWeekdays[weekdayIndex];
+    if (!gymScheduled && !photoScheduled) continue;
+
+    totalDays++;
+    final hasWorkout = workoutDays.contains(day);
+    final hasPhoto = photoDays.contains(day);
+
+    if (gymScheduled && photoScheduled) {
+      earned += (hasWorkout ? 0.5 : 0.0) + (hasPhoto ? 0.5 : 0.0);
+    } else if (gymScheduled) {
+      earned += hasWorkout ? 1.0 : 0.0;
+    } else {
+      earned += hasPhoto ? 1.0 : 0.0;
+    }
+  }
+
+  return MonthlyProgress(earnedPoints: earned, totalScheduledDays: totalDays);
+}

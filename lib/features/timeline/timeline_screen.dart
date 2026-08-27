@@ -7,6 +7,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../state/app_state.dart';
 import '../../state/providers.dart';
+import 'activity_calendar_data.dart';
 import 'activity_calendar_screen.dart';
 import 'compare_view.dart';
 import 'gallery_view.dart';
@@ -47,14 +48,32 @@ class TimelineScreen extends ConsumerWidget {
     final photosAsync = ref.watch(photosProvider);
     final settingsAsync = ref.watch(settingsProvider);
     final workoutLogsAsync = ref.watch(workoutLogsProvider);
-    final workoutCountAsync = ref.watch(workoutCountProvider);
     final view = ref.watch(appNotifierProvider.select((s) => s.timelineView));
     final notifier = ref.read(appNotifierProvider.notifier);
 
     final photos = photosAsync.valueOrNull ?? const [];
     final settings = settingsAsync.valueOrNull;
     final workoutLogs = workoutLogsAsync.valueOrNull ?? const [];
-    final workoutCount = workoutCountAsync.valueOrNull ?? 0;
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final workoutDays = workoutLogs.map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day)).toSet();
+    final photoDays = photos.map((p) => DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day)).toSet();
+    final monthlyProgress = settings == null
+        ? const MonthlyProgress(earnedPoints: 0, totalScheduledDays: 0)
+        : computeMonthlyProgress(
+            today: today,
+            trackingStartedAt: resolveTrackingStart(
+              trackingStartedAt: settings.trackingStartedAt,
+              workoutDays: workoutDays,
+              photoDays: photoDays,
+              today: today,
+            ),
+            gymWeekdays: settings.gymWeekdays,
+            photoWeekdays: settings.photoWeekdays,
+            workoutDays: workoutDays,
+            photoDays: photoDays,
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,7 +115,10 @@ class TimelineScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        MilestoneRing(workoutsLogged: workoutCount, goal: settings != null ? milestoneGoal(settings) : 12),
+                        MilestoneRing(
+                          fraction: monthlyProgress.fraction,
+                          primaryText: '${monthlyProgress.percent}%',
+                        ),
                         const SizedBox(width: AppSpacing.screenGap),
                         Expanded(
                           child: Row(

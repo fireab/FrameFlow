@@ -17,6 +17,7 @@ class GalleryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(appNotifierProvider.notifier);
     final toast = ref.watch(appNotifierProvider.select((s) => s.toast));
+    final currentWorkoutCount = ref.watch(workoutCountProvider).valueOrNull ?? 0;
     final firstCaptureAt = photos.isEmpty
         ? DateTime.now()
         : photos.map((p) => p.capturedAt).reduce((a, b) => a.isBefore(b) ? a : b);
@@ -38,6 +39,7 @@ class GalleryView extends ConsumerWidget {
               photo: photo,
               firstCaptureAt: firstCaptureAt,
               index: index,
+              currentWorkoutCount: currentWorkoutCount,
               onTapLocked: () => notifier.photoTapLocked(photo),
               onTapUnlocked: photo.isLocked
                   ? null

@@ -20,3 +20,22 @@ String? daysUntilUnlockText(PhotoEntity photo) {
   if (days <= 0) return null;
   return '$days day${days == 1 ? '' : 's'} left';
 }
+
+/// The text a locked tile shows: a day countdown for fixedDuration/fixedDate
+/// photos, or how many more workouts a milestone photo needs — computed
+/// per-photo since [PhotoEntity.workoutCountAtCapture] and
+/// [PhotoEntity.milestoneThresholdSnapshot] are frozen at capture time, so
+/// two milestone photos can need different amounts of remaining progress
+/// even under the same current settings.
+String lockedTileText(PhotoEntity photo, int currentWorkoutCount) {
+  final daysText = daysUntilUnlockText(photo);
+  if (daysText != null) return daysText;
+
+  final threshold = photo.milestoneThresholdSnapshot;
+  if (threshold != null) {
+    final remaining = photo.workoutCountAtCapture + threshold - currentWorkoutCount;
+    if (remaining > 0) return '$remaining more workout${remaining == 1 ? '' : 's'}';
+  }
+
+  return 'Locked';
+}
