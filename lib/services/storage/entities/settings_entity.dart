@@ -83,6 +83,12 @@ class SettingsEntity {
   /// what they're converted to for display.
   String weightUnit;
 
+  /// Camera self-timer delay in seconds — 0 means off, otherwise 1..10.
+  /// Remembers the last choice so the camera reopens with it. Deliberately
+  /// absent from `SettingsBackupItem`: a per-device convenience, not user
+  /// configuration worth restoring after a reinstall.
+  int cameraTimerSeconds;
+
   SettingsEntity({
     this.id = 0,
     this.profileName = '',
@@ -104,6 +110,7 @@ class SettingsEntity {
     this.trackingStartedAt,
     this.appLockGracePeriodMinutes = 2,
     this.weightUnit = 'kg',
+    this.cameraTimerSeconds = 0,
   });
 
   List<bool> get gymWeekdays =>

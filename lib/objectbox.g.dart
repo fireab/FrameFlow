@@ -125,7 +125,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 7668928007759075952),
     name: 'SettingsEntity',
-    lastPropertyId: const obx_int.IdUid(21, 7442326942181509601),
+    lastPropertyId: const obx_int.IdUid(22, 7197386750572353259),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -246,6 +246,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(21, 7442326942181509601),
         name: 'weightUnit',
         type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(22, 7197386750572353259),
+        name: 'cameraTimerSeconds',
+        type: 6,
         flags: 0,
       ),
     ],
@@ -523,7 +529,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final profileNameOffset = fbb.writeString(object.profileName);
         final lockRuleTypeOffset = fbb.writeString(object.lockRuleType);
         final weightUnitOffset = fbb.writeString(object.weightUnit);
-        fbb.startTable(22);
+        fbb.startTable(23);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, profileNameOffset);
         fbb.addInt64(2, object.gymWeekdaysMask);
@@ -544,6 +550,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(18, object.trackingStartedAt?.millisecondsSinceEpoch);
         fbb.addInt64(19, object.appLockGracePeriodMinutes);
         fbb.addOffset(20, weightUnitOffset);
+        fbb.addInt64(21, object.cameraTimerSeconds);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -650,6 +657,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final weightUnitParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 44, '');
+        final cameraTimerSecondsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          46,
+          0,
+        );
         final object = SettingsEntity(
           id: idParam,
           profileName: profileNameParam,
@@ -672,6 +685,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           trackingStartedAt: trackingStartedAtParam,
           appLockGracePeriodMinutes: appLockGracePeriodMinutesParam,
           weightUnit: weightUnitParam,
+          cameraTimerSeconds: cameraTimerSecondsParam,
         );
 
         return object;
@@ -945,6 +959,11 @@ class SettingsEntity_ {
   /// See [SettingsEntity.weightUnit].
   static final weightUnit = obx.QueryStringProperty<SettingsEntity>(
     _entities[1].properties[19],
+  );
+
+  /// See [SettingsEntity.cameraTimerSeconds].
+  static final cameraTimerSeconds = obx.QueryIntegerProperty<SettingsEntity>(
+    _entities[1].properties[20],
   );
 }
 

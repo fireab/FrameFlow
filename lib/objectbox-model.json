@@ -89,7 +89,7 @@
     },
     {
       "id": "2:7668928007759075952",
-      "lastPropertyId": "21:7442326942181509601",
+      "lastPropertyId": "22:7197386750572353259",
       "name": "SettingsEntity",
       "properties": [
         {
@@ -192,6 +192,11 @@
           "id": "21:7442326942181509601",
           "name": "weightUnit",
           "type": 9
+        },
+        {
+          "id": "22:7197386750572353259",
+          "name": "cameraTimerSeconds",
+          "type": 6
         }
       ],
       "relations": []

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
@@ -12,6 +13,8 @@ import '../../state/providers.dart';
 import 'capture_busy_overlay.dart';
 import 'capture_done_overlay.dart';
 import 'capture_preview_overlay.dart';
+import 'countdown_overlay.dart';
+import 'timer_picker_strip.dart';
 
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({super.key});
@@ -26,6 +29,11 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   bool _switchingCamera = false;
   Uint8List? _pendingBytes;
 
+  /// Seconds left on the self-timer, or null when no countdown is running.
+  int? _countdownRemaining;
+  Timer? _countdownTimer;
+  bool _timerPickerOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -34,11 +42,17 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _captureService.dispose();
     super.dispose();
   }
 
   Future<void> _onShutterTap() async {
+    // A second tap mid-countdown cancels it, like a phone's own camera.
+    if (_countdownRemaining != null) {
+      _cancelCountdown();
+      return;
+    }
     if (ref.read(appNotifierProvider).captureState != CaptureState.idle) return;
     if (_pendingBytes != null) return;
 
@@ -58,8 +72,56 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       return;
     }
 
+    // Availability is checked before the countdown, not after it, so the
+    // user never waits out a timer only to be told they can't capture.
+    final timerSeconds = settings.cameraTimerSeconds;
+    if (timerSeconds > 0) {
+      _startCountdown(timerSeconds);
+    } else {
+      await _capture();
+    }
+  }
+
+  void _startCountdown(int seconds) {
+    setState(() {
+      _timerPickerOpen = false;
+      _countdownRemaining = seconds;
+    });
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = (_countdownRemaining ?? 1) - 1;
+      if (remaining > 0) {
+        setState(() => _countdownRemaining = remaining);
+        return;
+      }
+      timer.cancel();
+      _countdownTimer = null;
+      setState(() => _countdownRemaining = null);
+      _capture();
+    });
+  }
+
+  void _cancelCountdown() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    if (mounted && _countdownRemaining != null) {
+      setState(() => _countdownRemaining = null);
+    }
+  }
+
+  Future<void> _capture() async {
+    if (_pendingBytes != null || _switchingCamera) return;
     final bytes = await _captureService.capturePhoto();
     if (mounted) setState(() => _pendingBytes = bytes);
+  }
+
+  void _onTimerButtonTap() {
+    if (_countdownRemaining != null) return;
+    setState(() => _timerPickerOpen = !_timerPickerOpen);
+  }
+
+  void _onTimerSelected(int seconds) {
+    setState(() => _timerPickerOpen = false);
+    ref.read(appNotifierProvider.notifier).setCameraTimerSeconds(seconds);
   }
 
   void _onDiscardTap() => setState(() => _pendingBytes = null);
@@ -73,6 +135,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   Future<void> _onSwitchCameraTap() async {
     if (_switchingCamera) return;
+    _cancelCountdown();
     setState(() => _switchingCamera = true);
     try {
       await _captureService.switchCamera();
@@ -104,6 +167,18 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
           );
     final shutterDimmed =
         captureState != CaptureState.idle || availability?.canCapture == false;
+    final timerSeconds = settingsAsync.valueOrNull?.cameraTimerSeconds ?? 0;
+    final countingDown = _countdownRemaining != null;
+
+    // `MainShell` keeps this screen alive in an IndexedStack, so leaving
+    // the Camera tab doesn't dispose it — cancel any countdown explicitly
+    // rather than letting it fire a capture behind another tab.
+    ref.listen(appNotifierProvider.select((s) => s.tab), (_, tab) {
+      if (tab != MainTab.camera) {
+        _cancelCountdown();
+        if (_timerPickerOpen) setState(() => _timerPickerOpen = false);
+      }
+    });
 
     return Stack(
       children: [
@@ -136,6 +211,34 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                       _CameraPreviewCover(
                         controller: _captureService.controller,
                       ),
+                      Positioned(
+                        top: 16,
+                        left: 16,
+                        right: 76,
+                        child: SafeArea(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _TimerButton(
+                                seconds: timerSeconds,
+                                active: _timerPickerOpen,
+                                onTap: _onTimerButtonTap,
+                              ),
+                              if (_timerPickerOpen) ...[
+                                const SizedBox(height: 10),
+                                TimerPickerStrip(
+                                  selectedSeconds: timerSeconds,
+                                  onSelect: _onTimerSelected,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (countingDown)
+                        CountdownOverlay(
+                          secondsRemaining: _countdownRemaining!,
+                        ),
                       if (_captureService.hasMultipleLenses)
                         Positioned(
                           top: 16,
@@ -193,12 +296,17 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                       border: Border.all(color: AppColors.accent, width: 4),
                     ),
                     alignment: Alignment.center,
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: const BoxDecoration(
+                    // Shrinks to a rounded square while counting down — the
+                    // usual "tap to stop" cue.
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: countingDown ? 28 : 56,
+                      height: countingDown ? 28 : 56,
+                      decoration: BoxDecoration(
                         color: AppColors.accent,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(
+                          countingDown ? 6 : 28,
+                        ),
                       ),
                     ),
                   ),
@@ -224,6 +332,48 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Top-left preview control: a plain timer icon when the self-timer is off,
+/// or the chosen delay (e.g. "5s") when it's on.
+class _TimerButton extends StatelessWidget {
+  final int seconds;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _TimerButton({
+    required this.seconds,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: active
+              ? AppColors.accent
+              : AppColors.ink.withValues(alpha: 0.45),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: seconds == 0
+            ? const Icon(Icons.timer_outlined, color: Colors.white, size: 22)
+            : Text(
+                '${seconds}s',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      ),
     );
   }
 }

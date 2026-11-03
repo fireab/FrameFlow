@@ -42,6 +42,10 @@ class SettingsRepository {
       settings.weightUnit = 'kg';
       dirty = true;
     }
+    if (settings.cameraTimerSeconds < 0 || settings.cameraTimerSeconds > 10) {
+      settings.cameraTimerSeconds = 0;
+      dirty = true;
+    }
     if (dirty) _box.put(settings);
     return settings;
   }

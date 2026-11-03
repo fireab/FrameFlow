@@ -576,6 +576,16 @@ class AppNotifier extends Notifier<AppState> {
     await _settingsRepository.save(settings);
   }
 
+  /// Saved straight to the settings row rather than through
+  /// [_persistSettings] — the camera timer isn't backed up, so changing it
+  /// must not mark the backup dirty or reschedule reminders.
+  Future<void> setCameraTimerSeconds(int seconds) async {
+    final settings = _settingsRepository.getOrCreate();
+    if (settings.cameraTimerSeconds == seconds) return;
+    settings.cameraTimerSeconds = seconds;
+    await _settingsRepository.save(settings);
+  }
+
   // ---- Deferred backup flush --------------------------------------------------------
 
   /// Workout/weight writes above mark `state.backupDirty` instead of
