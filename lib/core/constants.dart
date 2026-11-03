@@ -26,6 +26,10 @@ class AppConstants {
   static const String syncPeriodicTaskName = 'frameflow.sync.periodic';
   static const String syncOneOffTaskNamePrefix = 'frameflow.sync.oneoff.';
 
+  /// How long the per-photo `workmanager` safety-net task waits before
+  /// running, so it doesn't race the immediate foreground upload attempt.
+  static const Duration syncOneOffInitialDelay = Duration(minutes: 2);
+
   // Fixed notification id bands so gym/photo reminders never collide with
   // per-photo unlock alerts (which are allocated dynamically starting at
   // [dynamicNotificationIdStart]).

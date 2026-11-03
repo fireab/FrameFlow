@@ -47,6 +47,15 @@ class SyncQueue {
        _photoRepository = photoRepository,
        _backoff = backoff ?? ExponentialBackoff();
 
+  /// Serializes every [processPendingUploads] call within this isolate.
+  /// Capture, connectivity-restored and app-resume can all trigger a batch
+  /// at the same moment; running them concurrently would upload the same
+  /// photo twice and let a stale failure write clobber a successful one.
+  /// Chained rather than skipped (same shape as `BackupService`) so a
+  /// photo captured mid-batch still gets picked up by the run queued
+  /// behind it — each run re-queries the pending set fresh.
+  Future<void> _inFlight = Future.value();
+
   /// Called right after `CaptureFlowService` writes a new photo row.
   /// Schedules a constrained one-off `workmanager` task as a durability
   /// net (in case the app is killed before the opportunistic attempt
@@ -59,11 +68,23 @@ class SyncQueue {
       AppConstants.syncPeriodicTaskName,
       constraints: Constraints(networkType: NetworkType.connected),
       existingWorkPolicy: ExistingWorkPolicy.keep,
+      // Gives the immediate foreground attempt below time to finish first,
+      // so the background isolate usually finds nothing left to upload
+      // instead of racing it on the same photo.
+      initialDelay: AppConstants.syncOneOffInitialDelay,
     );
     unawaited(processPendingUploads());
   }
 
-  Future<SyncBatchResult> processPendingUploads() async {
+  Future<SyncBatchResult> processPendingUploads() {
+    final next = _inFlight
+        .catchError((_) {})
+        .then((_) => _processPendingUploads());
+    _inFlight = next;
+    return next;
+  }
+
+  Future<SyncBatchResult> _processPendingUploads() async {
     final pending = _photoRepository.getPendingUploads();
     if (pending.isEmpty) return const SyncBatchResult(succeeded: 0, failed: 0);
 
@@ -77,7 +98,12 @@ class SyncQueue {
     var succeeded = 0;
     var failed = 0;
 
-    for (final photo in pending) {
+    for (final queued in pending) {
+      // The in-isolate guard above can't see the `workmanager` background
+      // isolate, which has its own `SyncQueue` — re-read the row so a photo
+      // that isolate already uploaded is skipped rather than re-sent.
+      final photo = _photoRepository.getById(queued.id);
+      if (photo == null || photo.isUploaded) continue;
       final localPath = photo.localPath;
       if (localPath == null) {
         // Already uploaded and cleaned up but not marked so — shouldn't
@@ -106,12 +132,19 @@ class SyncQueue {
         await _photoRepository.update(photo);
         succeeded++;
       } catch (e) {
-        photo.uploadAttempts += 1;
-        photo.nextAttemptAt = DateTime.now().add(
-          _backoff.nextDelay(photo.uploadAttempts),
+        // Re-read before writing: if another isolate uploaded this photo
+        // while our attempt was in flight (typically we then failed because
+        // it already deleted the `.bin`), writing our stale copy back would
+        // erase its remote file id and strand the photo as "pending" with
+        // no local file — unviewable forever.
+        final latest = _photoRepository.getById(photo.id);
+        if (latest == null || latest.isUploaded) continue;
+        latest.uploadAttempts += 1;
+        latest.nextAttemptAt = DateTime.now().add(
+          _backoff.nextDelay(latest.uploadAttempts),
         );
-        photo.lastError = e.toString();
-        await _photoRepository.update(photo);
+        latest.lastError = e.toString();
+        await _photoRepository.update(latest);
         failed++;
       }
     }
