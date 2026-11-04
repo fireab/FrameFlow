@@ -5,6 +5,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/loading_spinner.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../state/app_notifier.dart';
+import '../../state/app_state.dart';
 import '../../state/providers.dart';
 import 'onboarding_step_header.dart';
 
@@ -35,6 +37,20 @@ class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
     final state = ref.watch(appNotifierProvider);
     final notifier = ref.read(appNotifierProvider.notifier);
 
+    // Scrolls when the keyboard is up (it takes ~40% of the screen while
+    // pasting the code); otherwise fills the screen so the buttons sit at
+    // the bottom, as before.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(child: _buildContent(state, notifier)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(AppState state, AppNotifier notifier) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

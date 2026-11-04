@@ -35,7 +35,8 @@ class OnboardingStepHeader extends StatelessWidget {
                 ),
               ),
             ),
-          Text(title, style: AppTextStyles.stepTitle),
+          // Long titles wrap instead of running off the screen.
+          Flexible(child: Text(title, style: AppTextStyles.stepTitle)),
         ],
       ),
     );
