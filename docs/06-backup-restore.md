@@ -6,8 +6,11 @@ to the same Telegram chat, and pin it so it's always easy to find again.
 
 ## What gets backed up
 
-`BackupPayload` (`lib/services/backup/backup_models.dart`) — four parts,
-each with its own `*BackupItem` DTO with `toJson`/`fromJson`/`fromEntity`/`toEntity`:
+`BackupPayload` (`lib/services/backup/backup_models.dart`) — five parts,
+each with its own `*BackupItem` DTO with `toJson`/`fromJson`/`fromEntity`/`toEntity`.
+**Format version 2** added `FlowBackupItem` (every Flow, with its id on
+the backing-up device) and `flowId` on photos and workout check-ins. A
+version-1 backup (no `flows`, no `flowId`) still restores — see below.
 
 - **`SettingsBackupItem`**: schedule, lock rule config, `trackingStartedAt`,
   `appLockGracePeriodMinutes`, `weightUnit`. Explicitly **excludes**
@@ -234,10 +237,12 @@ still run.
 4. **Only after decryption succeeds**: persist the token/chat id/key to
    `SecureKeyStore`. Never write a recovery code that hasn't been proven to
    actually decrypt something.
-5. `SettingsRepository.replaceForRestore()`, `PhotoRepository.restoreAll()`,
-   `WorkoutLogRepository.restoreAll()`, `WeightEntryRepository.restoreAll()`
-   — full replace of each table (see the repository-pattern note in
-   [`02-data-model.md`](02-data-model.md)).
+5. `SettingsRepository.replaceForRestore()`, `FlowRepository.restoreAll()`,
+   `PhotoRepository.restoreAll()`, `WorkoutLogRepository.restoreAll()`,
+   `WeightEntryRepository.restoreAll()` — full replace of each table (see
+   the repository-pattern note in [`02-data-model.md`](02-data-model.md)).
+   Restored Flows get fresh ids; `FlowRepository.restoreAll()` returns
+   backed-up id → new id, and photos/check-ins are re-linked through it.
 
 Back in `AppNotifier.submitRestore()` (`lib/state/app_notifier.dart`), right
 after `restoreFromPinnedBackup()` returns:
@@ -251,6 +256,11 @@ log history *before* anything else happens. See
 [`07-unlock-rules.md`](07-unlock-rules.md) for exactly why this line exists
 — in short, a restored backup can be older than the milestone that was
 actually reached, and this makes restore self-healing regardless.
+
+Then `LegacyPlanMigration.run()`: for a version-1 backup (no Flows) it
+converts the restored plan into a first Flow and ties every photo and
+check-in to it; for a version-2 backup it only re-tags anything left
+untagged. See [`15-flows.md`](15-flows.md).
 
 ## The onboarding path into restore
 

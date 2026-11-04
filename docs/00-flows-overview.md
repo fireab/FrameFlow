@@ -6,6 +6,14 @@ what actually happens, in what order, and what triggers each step. No code
 references here on purpose — if you want the mechanics behind any step, the
 matching numbered doc is linked.
 
+> **Flows:** everything below happens inside a **Flow** — one plan with a
+> name, a start and an end date, its own gym/photo rhythm, and the reveal
+> dates its photos unlock on. Only one Flow runs at a time; it completes
+> on its own after its end date, or can be stopped early with a reason.
+> Setup's "Set your rhythm" step is now "Create your first Flow", and
+> photos unlock on reveal dates rather than the old per-photo lock rules.
+> Full detail: [`15-flows.md`](15-flows.md).
+
 ## 1. First-time setup
 
 *Trigger: opening the app for the very first time.*

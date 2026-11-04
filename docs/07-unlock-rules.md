@@ -5,6 +5,12 @@
 `unlockDate` gets computed and, for the milestone type, when it transitions
 from locked to unlocked.
 
+> **Since Flows:** new photos unlock on their Flow's **reveal dates**
+> (`lockRuleTypeSnapshot = 'reveal'`) — see [`15-flows.md`](15-flows.md).
+> The three types below now apply only to photos taken before Flows
+> existed, and to new photos in a converted pre-Flows plan until the user
+> gives it an end date. Workout check-ins no longer unlock new photos.
+
 ## The three types
 
 Set once, globally, in settings (`SettingsEntity.lockRuleType`), but frozen

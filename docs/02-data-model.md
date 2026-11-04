@@ -1,6 +1,11 @@
 # Data model
 
-Four ObjectBox entities, all under `lib/services/storage/entities/`. No
+Five ObjectBox entities, all under `lib/services/storage/entities/`:
+`FlowEntity` (one plan — fully described in [`15-flows.md`](15-flows.md))
+plus the four below. Photos and workout check-ins carry a `flowId` tying
+them to their Flow. `SettingsEntity`'s schedule and lock-rule fields now
+only matter for converting a pre-Flows install or backup into a first
+Flow; the live schedule lives on the Flow. No
 other persisted tables exist — the app-lock PIN hash/salt live in
 `SecureKeyStore` instead, deliberately outside ObjectBox (see
 [`11-app-lock.md`](11-app-lock.md)). Codegen (`objectbox.g.dart`,

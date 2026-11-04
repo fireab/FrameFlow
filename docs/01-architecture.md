@@ -96,10 +96,10 @@ lib/
     providers.dart              // appNotifierProvider + repository-backed StreamProviders
 
   features/                     // one folder per screen area — see feature docs for detail
-    onboarding/  main/  timeline/  camera/  settings/  schedule/  lock/  weight/
+    onboarding/  main/  timeline/  camera/  settings/  flows/  lock/  weight/
 
   services/                     // framework-agnostic — see the numbered docs for each subsystem
-    telegram/  crypto/  storage/  camera/  capture/  sync/  notifications/  backup/  lock/  export/
+    telegram/  crypto/  storage/  camera/  capture/  sync/  notifications/  backup/  lock/  export/  flows/
 ```
 
 ## Design tokens

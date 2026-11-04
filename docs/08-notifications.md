@@ -35,9 +35,32 @@ scheduled/cancelled without touching the others (relevant since Progress
 Photo Day is multi-select — up to 3 of the 7 photo-reminder ids can be
 active at once).
 
-## The three notification types
+## The notification types
 
-### Gym / Photo reminders — recurring, weekly
+### Flow reminders, reveal-day and Flow-complete alerts — one-shot
+
+For a Flow with an end date (see [`15-flows.md`](15-flows.md)), gym and
+photo reminders are **one-shot**, scheduled day by day only
+`AppConstants.flowReminderHorizonDays` (14) ahead and never past the end
+date — so they stop on their own when the Flow ends instead of repeating
+weekly forever. The days come from the pure, unit-tested
+`oneShotReminderDays()` (`lib/services/notifications/flow_reminder_plan.dart`);
+each day's offset from today is its slot in the id band, so a given day
+always reuses the same id. Because the horizon is short, `AppNotifier`
+tops reminders up on the first resume of each day.
+
+Alongside them: one **"Reveal day"** alert per remaining reveal date (09:00
+on the day — photos themselves unlock at 00:00) and one **"Flow
+complete"** alert the day after the end date. Times already past are
+skipped rather than passed to `zonedSchedule`.
+
+Id bands (`lib/core/constants.dart`): gym one-shots 3000+, photo one-shots
+3100+, reveal alerts 3200–3263, Flow complete 3300.
+
+### Gym / Photo reminders — recurring, weekly (converted plans only)
+
+Still used for a Flow converted from the pre-Flows plan that has no end
+date yet, exactly as before:
 
 `scheduleGymReminders(weekdays, minutesOfDay)` /
 `schedulePhotoReminders(weekdays, minutesOfDay)` loop all 7 weekday slots:
@@ -46,7 +69,11 @@ cancel the id if that day isn't selected, otherwise `zonedSchedule()` with
 recurring weekly alarm, not a one-shot that has to be re-scheduled every
 week.
 
-### Unlock alerts — one-shot, per photo
+### Unlock alerts — one-shot, per photo (pre-Flows rules only)
+
+Only for photos taken under the old `fixedDuration`/`fixedDate` rules.
+Reveal-date photos are covered by the Reveal day alert instead. When a
+Flow is stopped, the alerts of the photos it unlocked are cancelled.
 
 - `fixedDuration`/`fixedDate` photos: `scheduleUnlockAlert(photo)` schedules
   a one-shot `zonedSchedule()` at the photo's known `unlockDate`. If that
@@ -88,21 +115,21 @@ can only ask for exact-alarm permission and hope.
 
 ## `rescheduleAllFromDb()` — the single idempotent resync point
 
-```dart
-Future<void> rescheduleAllFromDb({required SettingsEntity settings, required List<PhotoEntity> allPhotos}) async {
-  await scheduleGymReminders(settings.gymWeekdays, settings.gymTimeMinutesOfDay);
-  await schedulePhotoReminders(settings.photoWeekdays, settings.photoTimeMinutesOfDay);
-  for (final photo in allPhotos) {
-    final isScheduledType = photo.lockRuleTypeSnapshot != LockRuleType.milestone.snapshotValue;
-    if (isScheduledType && photo.isLocked) {
-      await scheduleUnlockAlert(photo);
-    }
-  }
-}
-```
+`rescheduleAllFromDb({required FlowEntity? flow, required List<PhotoEntity> allPhotos})`
+takes the **current** (Active or Upcoming) Flow, cancels every Flow alert
+band, then:
 
-Called from exactly three places, all of which represent "the schedule may
-have drifted out of sync with what's actually scheduled at the OS level":
+- no current Flow → no reminders at all;
+- current Flow without an end date (converted plan) → the weekly repeating
+  reminders from that Flow's rhythm;
+- otherwise → the Flow's one-shot reminders, reveal and complete alerts;
+
+and finally schedules per-photo unlock alerts for locked photos taken
+under the old fixed rules. `AppNotifier._rescheduleNotifications()` is the
+one wrapper every caller uses.
+
+It's called whenever "the schedule may have drifted out of sync with
+what's actually scheduled at the OS level":
 
 1. **`AppNotifier._bootstrap()`** — every normal app launch. This closed a
    real gap: originally this was only called after onboarding or a
@@ -110,8 +137,14 @@ have drifted out of sync with what's actually scheduled at the OS level":
    alarms had been cleared by something (a device reboot the boot receiver
    didn't catch, a reinstall) would silently have no reminders until they
    next touched a schedule setting.
-2. **After any schedule/lock-rule edit** in Settings.
+2. **After any Flow change** — created, set up, edited, stopped
+   (`AppNotifier._afterFlowChange()`).
 3. **After a backup restore** (`AppNotifier.submitRestore()`).
+4. **On the first resume of each day**, to top up the 14-day horizon and
+   drop reminders once a Flow has ended.
+
+The resume catch-up (below) also follows the Active Flow's rhythm, and
+does nothing when no Flow is active.
 
 Milestone photos are deliberately excluded from this loop — they're
 event-driven (see [`07-unlock-rules.md`](07-unlock-rules.md)), not

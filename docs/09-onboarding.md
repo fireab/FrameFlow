@@ -73,13 +73,20 @@ never displays it again after this screen.
   the SRS FR-7 gap where the AES key would otherwise exist nowhere except a
   Keystore entry that a reinstall wipes.
 
-## 4. Rhythm (`OnboardingRhythmStep`)
+## 4. Create your first Flow (`OnboardingRhythmStep`)
 
-Reuses the exact same editor widgets Settings uses later
-(`lib/features/schedule/`): `GymScheduleEditor`, `PhotoScheduleEditor`,
-`LockRuleEditor`. "Continue" → `goRhythmToPinSetup()` →
-`OnboardingStep.pinSetup` (this used to be the last step and call
-`finishOnboarding()` directly — see below for why there's one more step now).
+Hosts the create-a-Flow wizard (`FlowWizard.newFlow`,
+`lib/features/flows/flow_wizard.dart`): name / purpose / expected result →
+start & end date → reveal dates → gym & photo rhythm. Finishing calls
+`AppNotifier.createFlow(draft, replaceCurrent: true)` and then
+`goRhythmToPinSetup()` → `OnboardingStep.pinSetup`. `replaceCurrent` lets a
+user who goes back from the PIN step re-run the wizard: the Flow created
+moments earlier (which can't have photos yet) is replaced rather than
+refused. See [`15-flows.md`](15-flows.md).
+
+The enum value is still `OnboardingStep.rhythm` for history's sake; the
+step used to show the global gym/photo/lock-rule editors, which no longer
+exist.
 
 ## 5. Lock the app (`OnboardingPinSetupStep`)
 

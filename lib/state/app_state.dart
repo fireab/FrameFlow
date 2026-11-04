@@ -17,7 +17,7 @@ enum TimelineView { gallery, compare, slideshow }
 
 enum CaptureState { idle, busy, done }
 
-enum SettingsSection { none, gym, photo, lock, appLock }
+enum SettingsSection { none, appLock }
 
 /// Root UI state — the direct analogue of the prototype's single flat
 /// `state` object. Ephemeral view state (which tab, which photo indices,
@@ -49,16 +49,6 @@ class AppState {
   final String profileName;
   final bool profileEditing;
 
-  final List<bool> gymWeekdays; // length 7, 0=Sunday..6=Saturday
-  final int gymTimeMinutesOfDay;
-  final List<bool>
-  photoWeekdays; // length 7, up to 3 selected (enforced in AppNotifier)
-  final int photoTimeMinutesOfDay;
-  final int maxPhotosPerDay;
-  final String lockRuleType; // 'fixedDuration' | 'fixedDate' | 'milestone'
-  final int lockRuleFixedDurationDays;
-  final int lockRuleFixedDayOfMonthPresetIndex;
-  final int lockRuleMilestoneThreshold;
   final int appLockGracePeriodMinutes;
 
   final MainTab tab;
@@ -103,15 +93,6 @@ class AppState {
     this.recoveryCodeAcknowledged = false,
     this.profileName = '',
     this.profileEditing = false,
-    this.gymWeekdays = const [false, true, false, true, false, true, false],
-    this.gymTimeMinutesOfDay = 17 * 60,
-    this.photoWeekdays = const [true, false, false, false, false, false, false],
-    this.photoTimeMinutesOfDay = 8 * 60,
-    this.maxPhotosPerDay = 1,
-    this.lockRuleType = 'fixedDuration',
-    this.lockRuleFixedDurationDays = 30,
-    this.lockRuleFixedDayOfMonthPresetIndex = 0,
-    this.lockRuleMilestoneThreshold = 12,
     this.appLockGracePeriodMinutes = 2,
     this.tab = MainTab.timeline,
     this.timelineView = TimelineView.gallery,
@@ -143,15 +124,6 @@ class AppState {
     bool? recoveryCodeAcknowledged,
     String? profileName,
     bool? profileEditing,
-    List<bool>? gymWeekdays,
-    int? gymTimeMinutesOfDay,
-    List<bool>? photoWeekdays,
-    int? photoTimeMinutesOfDay,
-    int? maxPhotosPerDay,
-    String? lockRuleType,
-    int? lockRuleFixedDurationDays,
-    int? lockRuleFixedDayOfMonthPresetIndex,
-    int? lockRuleMilestoneThreshold,
     int? appLockGracePeriodMinutes,
     MainTab? tab,
     TimelineView? timelineView,
@@ -191,20 +163,6 @@ class AppState {
           recoveryCodeAcknowledged ?? this.recoveryCodeAcknowledged,
       profileName: profileName ?? this.profileName,
       profileEditing: profileEditing ?? this.profileEditing,
-      gymWeekdays: gymWeekdays ?? this.gymWeekdays,
-      gymTimeMinutesOfDay: gymTimeMinutesOfDay ?? this.gymTimeMinutesOfDay,
-      photoWeekdays: photoWeekdays ?? this.photoWeekdays,
-      photoTimeMinutesOfDay:
-          photoTimeMinutesOfDay ?? this.photoTimeMinutesOfDay,
-      maxPhotosPerDay: maxPhotosPerDay ?? this.maxPhotosPerDay,
-      lockRuleType: lockRuleType ?? this.lockRuleType,
-      lockRuleFixedDurationDays:
-          lockRuleFixedDurationDays ?? this.lockRuleFixedDurationDays,
-      lockRuleFixedDayOfMonthPresetIndex:
-          lockRuleFixedDayOfMonthPresetIndex ??
-          this.lockRuleFixedDayOfMonthPresetIndex,
-      lockRuleMilestoneThreshold:
-          lockRuleMilestoneThreshold ?? this.lockRuleMilestoneThreshold,
       appLockGracePeriodMinutes:
           appLockGracePeriodMinutes ?? this.appLockGracePeriodMinutes,
       tab: tab ?? this.tab,

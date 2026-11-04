@@ -120,16 +120,6 @@ class AppNotifier extends Notifier<AppState> {
   void _applySettingsToDraft(SettingsEntity s) {
     state = state.copyWith(
       profileName: s.profileName,
-      gymWeekdays: s.gymWeekdays,
-      gymTimeMinutesOfDay: s.gymTimeMinutesOfDay,
-      photoWeekdays: s.photoWeekdays,
-      photoTimeMinutesOfDay: s.photoTimeMinutesOfDay,
-      maxPhotosPerDay: s.maxPhotosPerDay,
-      lockRuleType: s.lockRuleType,
-      lockRuleFixedDurationDays: s.lockRuleFixedDurationDays ?? 30,
-      lockRuleFixedDayOfMonthPresetIndex:
-          s.lockRuleFixedDayOfMonthPresetIndex ?? 0,
-      lockRuleMilestoneThreshold: s.lockRuleMilestoneThreshold ?? 12,
       appLockGracePeriodMinutes: s.appLockGracePeriodMinutes,
     );
   }
@@ -291,106 +281,6 @@ class AppNotifier extends Notifier<AppState> {
     state = state.copyWith(onboardingStep: OnboardingStep.rhythm);
   }
 
-  // ---- Onboarding: rhythm / shared schedule editors ------------------------
-
-  void toggleGymDay(int index) {
-    final updated = List<bool>.of(state.gymWeekdays);
-    updated[index] = !updated[index];
-    state = state.copyWith(gymWeekdays: updated);
-    _persistSettings();
-  }
-
-  void setGymTimeMinutesOfDay(int minutes) {
-    state = state.copyWith(gymTimeMinutesOfDay: minutes);
-    _persistSettings();
-  }
-
-  static const int maxPhotoWeekdays = 3;
-
-  /// Up to [maxPhotoWeekdays] days may be selected — returns false without
-  /// changing anything if the caller tried to turn a 4th day on, so the UI
-  /// can tell the user why the tap did nothing.
-  bool togglePhotoWeekday(int index) {
-    final updated = List<bool>.of(state.photoWeekdays);
-    final turningOn = !updated[index];
-    if (turningOn && updated.where((d) => d).length >= maxPhotoWeekdays) {
-      return false;
-    }
-    updated[index] = !updated[index];
-    state = state.copyWith(photoWeekdays: updated);
-    _persistSettings();
-    return true;
-  }
-
-  void setPhotoTimeMinutesOfDay(int minutes) {
-    state = state.copyWith(photoTimeMinutesOfDay: minutes);
-    _persistSettings();
-  }
-
-  void incMaxPhotosPerDay() {
-    state = state.copyWith(
-      maxPhotosPerDay: (state.maxPhotosPerDay + 1).clamp(1, 10),
-    );
-    _persistSettings();
-  }
-
-  void decMaxPhotosPerDay() {
-    state = state.copyWith(
-      maxPhotosPerDay: (state.maxPhotosPerDay - 1).clamp(1, 10),
-    );
-    _persistSettings();
-  }
-
-  void setLockRuleType(LockRuleType type) {
-    state = state.copyWith(lockRuleType: type.snapshotValue);
-    _persistSettings();
-  }
-
-  void incLockDays() {
-    state = state.copyWith(
-      lockRuleFixedDurationDays: (state.lockRuleFixedDurationDays + 1).clamp(
-        1,
-        90,
-      ),
-    );
-    _persistSettings();
-  }
-
-  void decLockDays() {
-    state = state.copyWith(
-      lockRuleFixedDurationDays: (state.lockRuleFixedDurationDays - 1).clamp(
-        1,
-        90,
-      ),
-    );
-    _persistSettings();
-  }
-
-  void incMilestone() {
-    state = state.copyWith(
-      lockRuleMilestoneThreshold: (state.lockRuleMilestoneThreshold + 1).clamp(
-        1,
-        50,
-      ),
-    );
-    _persistSettings();
-  }
-
-  void decMilestone() {
-    state = state.copyWith(
-      lockRuleMilestoneThreshold: (state.lockRuleMilestoneThreshold - 1).clamp(
-        1,
-        50,
-      ),
-    );
-    _persistSettings();
-  }
-
-  void setLockDatePresetIndex(int index) {
-    state = state.copyWith(lockRuleFixedDayOfMonthPresetIndex: index);
-    _persistSettings();
-  }
-
   /// Resyncs every reminder/alert against the current Flow — see
   /// `NotificationService.rescheduleAllFromDb`.
   Future<void> _rescheduleNotifications() =>
@@ -403,16 +293,6 @@ class AppNotifier extends Notifier<AppState> {
     final settings = _settingsRepository.getOrCreate();
     settings
       ..profileName = state.profileName
-      ..gymWeekdaysMask = _maskFromList(state.gymWeekdays)
-      ..gymTimeMinutesOfDay = state.gymTimeMinutesOfDay
-      ..photoWeekdaysMask = _maskFromList(state.photoWeekdays)
-      ..photoTimeMinutesOfDay = state.photoTimeMinutesOfDay
-      ..maxPhotosPerDay = state.maxPhotosPerDay
-      ..lockRuleType = state.lockRuleType
-      ..lockRuleFixedDurationDays = state.lockRuleFixedDurationDays
-      ..lockRuleFixedDayOfMonthPresetIndex =
-          state.lockRuleFixedDayOfMonthPresetIndex
-      ..lockRuleMilestoneThreshold = state.lockRuleMilestoneThreshold
       ..appLockGracePeriodMinutes = state.appLockGracePeriodMinutes;
     await _settingsRepository.save(settings);
     // Every settings edit (schedule, lock rule, app-lock grace period) is
@@ -437,14 +317,6 @@ class AppNotifier extends Notifier<AppState> {
       completer.complete();
     });
     return completer.future;
-  }
-
-  int _maskFromList(List<bool> days) {
-    var mask = 0;
-    for (var i = 0; i < days.length; i++) {
-      if (days[i]) mask |= (1 << i);
-    }
-    return mask;
   }
 
   Future<void> finishOnboarding() async {
@@ -778,21 +650,6 @@ class AppNotifier extends Notifier<AppState> {
 
   // ---- Settings: accordion --------------------------------------------------------
 
-  void toggleGymExpand() => state = state.copyWith(
-    settingsExpanded: state.settingsExpanded == SettingsSection.gym
-        ? SettingsSection.none
-        : SettingsSection.gym,
-  );
-  void togglePhotoExpand() => state = state.copyWith(
-    settingsExpanded: state.settingsExpanded == SettingsSection.photo
-        ? SettingsSection.none
-        : SettingsSection.photo,
-  );
-  void toggleLockExpand() => state = state.copyWith(
-    settingsExpanded: state.settingsExpanded == SettingsSection.lock
-        ? SettingsSection.none
-        : SettingsSection.lock,
-  );
   void toggleAppLockExpand() => state = state.copyWith(
     settingsExpanded: state.settingsExpanded == SettingsSection.appLock
         ? SettingsSection.none
