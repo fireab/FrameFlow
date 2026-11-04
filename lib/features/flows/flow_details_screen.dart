@@ -9,6 +9,7 @@ import '../../services/flows/flow_status.dart';
 import '../../services/flows/reveal_dates.dart';
 import '../../services/storage/entities/flow_entity.dart';
 import '../../state/providers.dart';
+import 'confirm_with_pin.dart';
 import 'flow_form_fields.dart';
 import 'flow_labels.dart';
 import 'flow_photos_screen.dart';
@@ -107,143 +108,236 @@ class _Summary extends StatelessWidget {
   }
 }
 
-class _CurrentFlowBody extends ConsumerWidget {
+/// Edits go into a draft copy and are only written by **Save changes**;
+/// leaving with unsaved edits asks whether to discard them.
+class _CurrentFlowBody extends ConsumerStatefulWidget {
   final FlowEntity flow;
   const _CurrentFlowBody({required this.flow});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(appNotifierProvider.notifier);
-    final now = DateTime.now();
-    final today = dateOnly(now);
-    final end = flow.endDate;
-    final reveals = flow.revealDayKeys.map(dayFromKey).toList();
+  ConsumerState<_CurrentFlowBody> createState() => _CurrentFlowBodyState();
+}
 
-    Future<void> save() => notifier.updateFlow(flow);
+class _CurrentFlowBodyState extends ConsumerState<_CurrentFlowBody> {
+  late FlowEntity _draft = _copyOf(widget.flow);
+  bool _saving = false;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 8, 22, 40),
-      children: [
-        _Summary(flow: flow),
-        const SizedBox(height: AppSpacing.base),
-        PrimaryButton(
-          label: 'Edit name, purpose and expected result',
-          outlined: true,
-          onPressed: () => _editAbout(context, flow, save),
-        ),
-        const _SectionDivider(),
-        const Text('START DATE', style: AppTextStyles.label),
-        const SizedBox(height: AppSpacing.lg),
-        DatePickerRow(
-          value: flow.startDate,
-          firstDate: flow.startDate,
-          lastDate: flow.startDate,
-          onChanged: null, // locked once the Flow exists
-        ),
-        const SizedBox(height: AppSpacing.lg2),
-        const Text('END DATE', style: AppTextStyles.label),
-        const SizedBox(height: AppSpacing.lg),
-        if (end == null)
-          PrimaryButton(
-            label: 'Set an end date',
-            onPressed: () => FinishFlowSetupScreen.open(context, flow),
-          )
-        else ...[
-          DatePickerRow(
-            value: end,
-            // Only later — and never into the past.
-            firstDate: end.isBefore(today) ? today : end,
-            lastDate: addDays(end, 3 * 365),
-            onChanged: (picked) {
-              if (daysBetween(end, picked) <= 0) return;
-              flow
-                ..revealDayKeys = revealsAfterExtendingEnd(
-                  reveals: reveals,
-                  oldEnd: end,
-                  newEnd: picked,
-                ).map(dayKey).toList()
-                ..endDate = picked;
-              save();
-            },
+  bool get _dirty => !_sameEditableFields(_draft, widget.flow);
+
+  @override
+  void didUpdateWidget(covariant _CurrentFlowBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A fresh copy arrived from the database (e.g. just saved): adopt it
+    // unless the user is in the middle of editing.
+    if (_sameEditableFields(_draft, oldWidget.flow)) {
+      _draft = _copyOf(widget.flow);
+    }
+  }
+
+  void _edit(void Function(FlowEntity draft) change) =>
+      setState(() => change(_draft));
+
+  Future<void> _save() async {
+    if (!_dirty || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(appNotifierProvider.notifier).updateFlow(_copyOf(_draft));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Flow saved')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _confirmLeave() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Discard changes?'),
+        content: const Text('Your edits to this Flow haven\'t been saved.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep editing'),
           ),
-          const SizedBox(height: AppSpacing.lg2),
-          const Text('REVEAL DATES', style: AppTextStyles.label),
-          const SizedBox(height: AppSpacing.lg),
-          for (final reveal in reveals)
-            _RevealRow(
-              day: reveal,
-              past: daysBetween(reveal, today) > 0,
-              isEnd: daysBetween(reveal, end) == 0,
-            ),
-          const SizedBox(height: AppSpacing.md),
-          PrimaryButton(
-            label: 'Add a reveal date',
-            outlined: true,
-            onPressed: () => _addReveal(context, flow, reveals, end, save),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Discard'),
           ),
         ],
-        const _SectionDivider(),
-        FlowScheduleFields(
-          gymWeekdays: flow.gymWeekdays,
-          gymTimeMinutesOfDay: flow.gymTimeMinutesOfDay,
-          photoWeekdays: flow.photoWeekdays,
-          photoTimeMinutesOfDay: flow.photoTimeMinutesOfDay,
-          maxPhotosPerDay: flow.maxPhotosPerDay,
-          onGymWeekdaysChanged: (v) {
-            flow.gymWeekdaysMask = _mask(v);
-            save();
-          },
-          onGymTimeChanged: (v) {
-            flow.gymTimeMinutesOfDay = v;
-            save();
-          },
-          onPhotoWeekdaysChanged: (v) {
-            if (!v.contains(true)) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Keep at least one photo day.')),
-              );
-              return;
-            }
-            flow.photoWeekdaysMask = _mask(v);
-            save();
-          },
-          onPhotoTimeChanged: (v) {
-            flow.photoTimeMinutesOfDay = v;
-            save();
-          },
-          onMaxPhotosPerDayChanged: (v) {
-            flow.maxPhotosPerDay = v;
-            save();
-          },
-        ),
-        const _SectionDivider(),
-        PrimaryButton(
-          label: 'Stop this Flow',
-          outlined: true,
-          onPressed: () async {
-            final reason = await showStopFlowDialog(context, flow);
-            if (reason == null) return;
-            await notifier.stopFlow(flow, reason);
-          },
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Stopping ends the Flow before ${end == null ? 'its end date' : formatDay(end)} '
-          'and reveals all its photos. A Flow that reaches its end date '
-          'completes on its own.',
-          style: AppTextStyles.bodySmall.copyWith(color: AppColors.inkFaint),
-        ),
-      ],
+      ),
+    );
+    if (discard == true && mounted) {
+      setState(() => _draft = _copyOf(widget.flow));
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _stop() async {
+    final flow = widget.flow;
+    final reason = await showStopFlowDialog(context, flow);
+    if (reason == null || !mounted) return;
+    final confirmed = await requirePin(context, ref, purpose: 'Stop Flow');
+    if (!confirmed) return;
+    await ref.read(appNotifierProvider.notifier).stopFlow(flow, reason);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = _draft;
+    final today = dateOnly(DateTime.now());
+    final end = draft.endDate;
+    final savedEnd = widget.flow.endDate;
+    final reveals = draft.revealDayKeys.map(dayFromKey).toList();
+
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+              children: [
+                _Summary(flow: draft),
+                const SizedBox(height: AppSpacing.base),
+                PrimaryButton(
+                  label: 'Edit name, purpose and expected result',
+                  outlined: true,
+                  onPressed: _editAbout,
+                ),
+                const _SectionDivider(),
+                const Text('START DATE', style: AppTextStyles.label),
+                const SizedBox(height: AppSpacing.lg),
+                DatePickerRow(
+                  value: draft.startDate,
+                  firstDate: draft.startDate,
+                  lastDate: draft.startDate,
+                  onChanged: null, // locked once the Flow exists
+                ),
+                const SizedBox(height: AppSpacing.lg2),
+                const Text('END DATE', style: AppTextStyles.label),
+                const SizedBox(height: AppSpacing.lg),
+                if (end == null || savedEnd == null)
+                  PrimaryButton(
+                    label: 'Set an end date',
+                    onPressed: () =>
+                        FinishFlowSetupScreen.open(context, widget.flow),
+                  )
+                else ...[
+                  DatePickerRow(
+                    value: end,
+                    // Only later than the saved end — never into the past.
+                    firstDate: savedEnd.isBefore(today) ? today : savedEnd,
+                    lastDate: addDays(savedEnd, 3 * 365),
+                    onChanged: (picked) {
+                      if (daysBetween(end, picked) == 0) return;
+                      // Re-plan from the saved reveals, so moving the end
+                      // date back and forth before saving stays consistent.
+                      final saved = widget.flow.revealDayKeys
+                          .map(dayFromKey)
+                          .toList();
+                      _edit(
+                        (d) => d
+                          ..revealDayKeys =
+                              (daysBetween(savedEnd, picked) == 0
+                                      ? saved
+                                      : revealsAfterExtendingEnd(
+                                          reveals: saved,
+                                          oldEnd: savedEnd,
+                                          newEnd: picked,
+                                        ))
+                                  .map(dayKey)
+                                  .toList()
+                          ..endDate = picked,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg2),
+                  const Text('REVEAL DATES', style: AppTextStyles.label),
+                  const SizedBox(height: AppSpacing.lg),
+                  for (final reveal in reveals)
+                    _RevealRow(
+                      day: reveal,
+                      past: daysBetween(reveal, today) > 0,
+                      isEnd: daysBetween(reveal, end) == 0,
+                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryButton(
+                    label: 'Add a reveal date',
+                    outlined: true,
+                    onPressed: () => _addReveal(reveals, end),
+                  ),
+                ],
+                const _SectionDivider(),
+                FlowScheduleFields(
+                  gymWeekdays: draft.gymWeekdays,
+                  gymTimeMinutesOfDay: draft.gymTimeMinutesOfDay,
+                  photoWeekdays: draft.photoWeekdays,
+                  photoTimeMinutesOfDay: draft.photoTimeMinutesOfDay,
+                  maxPhotosPerDay: draft.maxPhotosPerDay,
+                  onGymWeekdaysChanged: (v) =>
+                      _edit((d) => d.gymWeekdaysMask = _mask(v)),
+                  onGymTimeChanged: (v) =>
+                      _edit((d) => d.gymTimeMinutesOfDay = v),
+                  onPhotoWeekdaysChanged: (v) {
+                    if (!v.contains(true)) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Keep at least one photo day.'),
+                        ),
+                      );
+                      return;
+                    }
+                    _edit((d) => d.photoWeekdaysMask = _mask(v));
+                  },
+                  onPhotoTimeChanged: (v) =>
+                      _edit((d) => d.photoTimeMinutesOfDay = v),
+                  onMaxPhotosPerDayChanged: (v) =>
+                      _edit((d) => d.maxPhotosPerDay = v),
+                ),
+                const _SectionDivider(),
+                PrimaryButton(
+                  label: 'Stop this Flow',
+                  outlined: true,
+                  onPressed: _stop,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Stopping ends the Flow before '
+                  '${savedEnd == null ? 'its end date' : formatDay(savedEnd)} '
+                  'and reveals all its photos. It needs a reason and your '
+                  'PIN. A Flow that reaches its end date completes on its own.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.inkFaint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+              child: PrimaryButton(
+                label: _saving
+                    ? 'Saving…'
+                    : (_dirty ? 'Save changes' : 'No changes to save'),
+                onPressed: _dirty && !_saving ? _save : null,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Future<void> _addReveal(
-    BuildContext context,
-    FlowEntity flow,
-    List<DateTime> reveals,
-    DateTime end,
-    Future<void> Function() save,
-  ) async {
+  Future<void> _addReveal(List<DateTime> reveals, DateTime end) async {
     final tomorrow = addDays(dateOnly(DateTime.now()), 1);
     final lastPossible = addDays(end, -1);
     if (lastPossible.isBefore(tomorrow)) return;
@@ -253,26 +347,21 @@ class _CurrentFlowBody extends ConsumerWidget {
       firstDate: tomorrow,
       lastDate: lastPossible,
     );
-    if (picked == null || !context.mounted) return;
+    if (picked == null || !mounted) return;
     final updated = revealsWithAdded(reveals, picked);
-    final problem = validateRevealDates(flow.startDate, end, updated);
+    final problem = validateRevealDates(_draft.startDate, end, updated);
     if (problem != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(revealProblemText(problem))));
       return;
     }
-    flow.revealDayKeys = updated.map(dayKey).toList();
-    await save();
+    _edit((d) => d.revealDayKeys = updated.map(dayKey).toList());
   }
 
-  Future<void> _editAbout(
-    BuildContext context,
-    FlowEntity flow,
-    Future<void> Function() save,
-  ) async {
-    var name = flow.name;
-    var purpose = flow.purpose;
-    var expected = flow.expectedResult ?? '';
+  Future<void> _editAbout() async {
+    var name = _draft.name;
+    var purpose = _draft.purpose;
+    var expected = _draft.expectedResult ?? '';
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -284,55 +373,97 @@ class _CurrentFlowBody extends ConsumerWidget {
           22,
           22 + MediaQuery.of(sheetContext).viewInsets.bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FlowTextField(
-              label: 'NAME',
-              hint: 'e.g. Summer cut',
-              initialValue: name,
-              onChanged: (v) => name = v,
-            ),
-            const SizedBox(height: AppSpacing.base),
-            FlowTextField(
-              label: 'PURPOSE',
-              hint: 'e.g. Lose fat while keeping strength',
-              initialValue: purpose,
-              maxLines: 3,
-              onChanged: (v) => purpose = v,
-            ),
-            const SizedBox(height: AppSpacing.base),
-            FlowTextField(
-              label: 'EXPECTED RESULT (OPTIONAL)',
-              hint: 'e.g. Visible abs by the end date',
-              initialValue: expected,
-              maxLines: 3,
-              onChanged: (v) => expected = v,
-            ),
-            const SizedBox(height: AppSpacing.screenH),
-            PrimaryButton(
-              label: 'Save',
-              onPressed: () => Navigator.of(sheetContext).pop(true),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FlowTextField(
+                label: 'NAME',
+                hint: 'e.g. Summer cut',
+                initialValue: name,
+                onChanged: (v) => name = v,
+              ),
+              const SizedBox(height: AppSpacing.base),
+              FlowTextField(
+                label: 'PURPOSE',
+                hint: 'e.g. Lose fat while keeping strength',
+                initialValue: purpose,
+                maxLines: 3,
+                onChanged: (v) => purpose = v,
+              ),
+              const SizedBox(height: AppSpacing.base),
+              FlowTextField(
+                label: 'EXPECTED RESULT (OPTIONAL)',
+                hint: 'e.g. Visible abs by the end date',
+                initialValue: expected,
+                maxLines: 3,
+                onChanged: (v) => expected = v,
+              ),
+              const SizedBox(height: AppSpacing.screenH),
+              PrimaryButton(
+                label: 'Done',
+                onPressed: () => Navigator.of(sheetContext).pop(true),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     if (name.trim().isEmpty || purpose.trim().isEmpty) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('A Flow needs a name and a purpose.')),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A Flow needs a name and a purpose.')),
+      );
       return;
     }
-    flow
-      ..name = name.trim()
-      ..purpose = purpose.trim()
-      ..expectedResult = expected.trim().isEmpty ? null : expected.trim();
-    await save();
+    _edit(
+      (d) => d
+        ..name = name.trim()
+        ..purpose = purpose.trim()
+        ..expectedResult = expected.trim().isEmpty ? null : expected.trim(),
+    );
   }
+}
+
+/// A detached copy, so edits don't touch the object the database stream
+/// handed out until the user saves.
+FlowEntity _copyOf(FlowEntity f) => FlowEntity(
+  id: f.id,
+  name: f.name,
+  purpose: f.purpose,
+  expectedResult: f.expectedResult,
+  startDate: f.startDate,
+  endDate: f.endDate,
+  revealDayKeys: List.of(f.revealDayKeys),
+  gymWeekdaysMask: f.gymWeekdaysMask,
+  gymTimeMinutesOfDay: f.gymTimeMinutesOfDay,
+  photoWeekdaysMask: f.photoWeekdaysMask,
+  photoTimeMinutesOfDay: f.photoTimeMinutesOfDay,
+  maxPhotosPerDay: f.maxPhotosPerDay,
+  stoppedAt: f.stoppedAt,
+  stopReason: f.stopReason,
+  archivedAt: f.archivedAt,
+  createdAt: f.createdAt,
+);
+
+bool _sameEditableFields(FlowEntity a, FlowEntity b) =>
+    a.name == b.name &&
+    a.purpose == b.purpose &&
+    a.expectedResult == b.expectedResult &&
+    a.endDate == b.endDate &&
+    _sameInts(a.revealDayKeys, b.revealDayKeys) &&
+    a.gymWeekdaysMask == b.gymWeekdaysMask &&
+    a.gymTimeMinutesOfDay == b.gymTimeMinutesOfDay &&
+    a.photoWeekdaysMask == b.photoWeekdaysMask &&
+    a.photoTimeMinutesOfDay == b.photoTimeMinutesOfDay &&
+    a.maxPhotosPerDay == b.maxPhotosPerDay;
+
+bool _sameInts(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 class _FinishedFlowBody extends ConsumerWidget {
@@ -358,9 +489,23 @@ class _FinishedFlowBody extends ConsumerWidget {
         PrimaryButton(
           label: flow.isArchived ? 'Unarchive' : 'Archive',
           outlined: true,
-          onPressed: () => flow.isArchived
-              ? notifier.unarchiveFlow(flow)
-              : notifier.archiveFlow(flow),
+          onPressed: () async {
+            if (flow.isArchived) {
+              await notifier.unarchiveFlow(flow);
+              return;
+            }
+            final confirmed = await confirmWithWarningAndPin(
+              context,
+              ref,
+              title: 'Archive "${flow.name}"?',
+              warning:
+                  'It moves out of Past Flows into the Archived section of '
+                  'Your Flows. Its photos and history are kept, and you can '
+                  'unarchive it any time.',
+              confirmLabel: 'Archive',
+            );
+            if (confirmed) await notifier.archiveFlow(flow);
+          },
         ),
       ],
     );
@@ -389,10 +534,12 @@ class _RevealRow extends StatelessWidget {
             color: past ? AppColors.inkFainter : AppColors.accent,
           ),
           const SizedBox(width: AppSpacing.md),
-          Text(
-            formatDay(day) + (isEnd ? '  (end date)' : ''),
-            style: AppTextStyles.body.copyWith(
-              color: past ? AppColors.inkFaint : AppColors.ink,
+          Flexible(
+            child: Text(
+              formatDay(day) + (isEnd ? '  (end date)' : ''),
+              style: AppTextStyles.body.copyWith(
+                color: past ? AppColors.inkFaint : AppColors.ink,
+              ),
             ),
           ),
         ],

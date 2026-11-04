@@ -799,6 +799,10 @@ class AppNotifier extends Notifier<AppState> {
 
   // ---- App lock: the lock screen itself --------------------------------------------------------
 
+  /// Confirms a sensitive action (stopping or archiving a Flow) with the
+  /// app-lock PIN, without touching the lock state.
+  Future<bool> verifyPin(String pin) => _appLockService.verifyPin(pin);
+
   Future<bool> unlockApp(String pin) async {
     final ok = await _appLockService.verifyPin(pin);
     if (ok) state = state.copyWith(screen: AppScreen.main);

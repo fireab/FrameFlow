@@ -73,6 +73,14 @@ Pure rules in `lib/services/flows/reveal_dates.dart`, fully unit-tested:
 The unlock date is computed once, at capture (`CaptureFlowService`), and
 stored on the photo with `lockRuleTypeSnapshot = 'reveal'`.
 
+## Confirming Stop and Archive with the PIN
+
+Both are confirmed with the app-lock PIN (`lib/features/flows/confirm_with_pin.dart`):
+**Stop** asks for the required reason (its warning) and then the PIN;
+**Archive** shows a warning and then the PIN. Unarchive needs neither. With
+no PIN set, the user is asked to set one first — which also turns on App
+Lock — and then confirms with it.
+
 ## Lifecycle changes — `FlowService`
 
 `lib/services/flows/flow_service.dart` (DB only; `AppNotifier` reschedules
@@ -88,6 +96,10 @@ notifications afterwards):
 ## Editing a running Flow
 
 On the Flow details screen (`lib/features/flows/flow_details_screen.dart`):
+
+- Edits go into a draft and are only written by **Save changes** (the
+  button is disabled while nothing has changed). Leaving with unsaved
+  edits asks "Discard changes?".
 
 - Name, purpose and expected result: editable.
 - Start date: locked.

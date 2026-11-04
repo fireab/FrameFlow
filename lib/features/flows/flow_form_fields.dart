@@ -107,13 +107,15 @@ class DatePickerRow extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              formatDay(value),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: locked ? AppColors.inkFaint : AppColors.ink,
+            Flexible(
+              child: Text(
+                formatDay(value),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: locked ? AppColors.inkFaint : AppColors.ink,
+                ),
               ),
             ),
             Icon(
