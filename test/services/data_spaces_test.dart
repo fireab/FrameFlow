@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frameflow/objectbox.g.dart';
 import 'package:frameflow/services/storage/data_spaces.dart';
 import 'package:frameflow/services/storage/entities/settings_entity.dart';
+import 'package:frameflow/services/storage/objectbox_store.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -27,6 +28,14 @@ void main() {
       expect(await keyFingerprint(key(1)), a);
       expect(await keyFingerprint(key(2)), isNot(a));
     });
+  });
+
+  test('opens a space whose parent folders do not exist yet', () async {
+    // Regression: the first launch with data spaces froze on the splash
+    // because `frameflow-spaces/` didn't exist.
+    final store = await ObjectBoxStore.openStoreAt(spaces.pendingDir);
+    store.close();
+    expect(Directory(spaces.pendingDir).existsSync(), isTrue);
   });
 
   test('a fresh phone has no stored data', () {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../../objectbox.g.dart';
 import '../crypto/secure_key_store.dart';
 import 'data_spaces.dart';
@@ -29,8 +31,15 @@ class ObjectBoxStore {
       if (mayAdoptLegacy) await spaces.adoptLegacy(fingerprint);
       directory = spaces.dirFor(fingerprint);
     }
-    final store = await openStore(directory: directory);
-    return ObjectBoxStore._(store);
+    return ObjectBoxStore._(await openStoreAt(directory));
+  }
+
+  /// Opens (creating if needed) the database in [directory]. ObjectBox
+  /// creates only the last path segment, not missing parents — like
+  /// `frameflow-spaces/` on a phone's first launch with data spaces.
+  static Future<Store> openStoreAt(String directory) async {
+    await Directory(directory).create(recursive: true);
+    return openStore(directory: directory);
   }
 
   void close() => store.close();
