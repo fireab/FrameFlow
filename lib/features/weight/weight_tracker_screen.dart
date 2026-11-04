@@ -22,13 +22,23 @@ class WeightTrackerScreen extends ConsumerStatefulWidget {
 }
 
 class _WeightTrackerScreenState extends ConsumerState<WeightTrackerScreen> {
+  // Captured while the screen is alive: Riverpod forbids touching `ref`
+  // inside dispose(), which is exactly where the flush below has to run.
+  late final AppNotifier _notifier;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifier = ref.read(appNotifierProvider.notifier);
+  }
+
   @override
   void dispose() {
     // The weight screen is the one deferred-backup flush point that isn't
     // app-wide lifecycle — leaving it (back button, swipe-back) is the
     // normal "done editing" signal, distinct from backgrounding the whole
     // app (handled separately in `AppNotifier.handleAppLifecycleChange`).
-    ref.read(appNotifierProvider.notifier).flushBackupIfDirty();
+    _notifier.flushBackupIfDirty();
     super.dispose();
   }
 
