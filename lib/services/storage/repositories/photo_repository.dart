@@ -52,6 +52,17 @@ class PhotoRepository {
 
   int count() => _box.count();
 
+  /// Moves every photo not yet tied to a Flow into [flowId]. Returns how
+  /// many were updated.
+  int assignUntaggedToFlow(int flowId) {
+    final untagged = _box.query(PhotoEntity_.flowId.equals(0)).build().find();
+    for (final photo in untagged) {
+      photo.flowId = flowId;
+    }
+    _box.putMany(untagged);
+    return untagged.length;
+  }
+
   /// How many photos were captured on [day]'s calendar date — backs the
   /// configurable daily photo limit enforced by `CaptureFlowService`.
   int countCapturedOn(DateTime day) {

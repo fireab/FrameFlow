@@ -17,9 +17,15 @@ class WorkoutLogEntity {
   /// source (e.g. a notification action) can be added without a migration.
   String source;
 
+  /// The Flow this check-in counts toward. 0 only for a check-in from
+  /// before Flows existed, until `LegacyPlanMigration` assigns it.
+  @Index()
+  int flowId;
+
   WorkoutLogEntity({
     this.id = 0,
     required this.loggedAt,
     this.source = 'manualCheckIn',
+    this.flowId = 0,
   });
 }

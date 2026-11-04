@@ -11,6 +11,7 @@ import '../services/backup/backup_service.dart';
 import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
+import '../services/flows/legacy_plan_migration.dart';
 import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
 import '../services/notifications/notification_service.dart';
@@ -51,6 +52,7 @@ class AppNotifier extends Notifier<AppState> {
   NotificationService get _notificationService => getIt<NotificationService>();
   BackupService get _backupService => getIt<BackupService>();
   CaptureFlowService get _captureFlowService => getIt<CaptureFlowService>();
+  LegacyPlanMigration get _legacyPlanMigration => getIt<LegacyPlanMigration>();
 
   @override
   AppState build() {
@@ -73,6 +75,9 @@ class AppNotifier extends Notifier<AppState> {
       );
       return;
     }
+    // Users who onboarded before Flows existed get their plan converted
+    // into a first Flow; a no-op once every photo/check-in has a Flow.
+    await _legacyPlanMigration.run();
     final settings = _settingsRepository.getOrCreate();
     _applySettingsToDraft(settings);
     // A cold launch is exactly as much "coming back to the app" as a
@@ -247,6 +252,9 @@ class AppNotifier extends Notifier<AppState> {
       // until the next unrelated workout check-in (SRS FR-7 — once
       // unlocked, a photo should never appear locked again).
       await _unlockRuleEngine.reevaluateMilestones();
+      // Backups from before Flows existed carry no Flow — convert the
+      // restored plan the same way an upgraded install is converted.
+      await _legacyPlanMigration.run();
       final settings = _settingsRepository.getOrCreate();
       _applySettingsToDraft(settings);
       await _notificationService.rescheduleAllFromDb(
@@ -439,6 +447,9 @@ class AppNotifier extends Notifier<AppState> {
       ..isOnboarded = true
       ..trackingStartedAt = DateTime.now();
     await _settingsRepository.save(settings);
+    // Until the create-a-Flow step replaces "Set your rhythm" in
+    // onboarding, the rhythm just chosen becomes the user's first Flow.
+    await _legacyPlanMigration.run();
     await _notificationService.rescheduleAllFromDb(
       settings: settings,
       allPhotos: const [],

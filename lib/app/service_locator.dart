@@ -9,10 +9,12 @@ import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
 import '../services/export/gallery_export_service.dart';
+import '../services/flows/legacy_plan_migration.dart';
 import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
 import '../services/notifications/notification_service.dart';
 import '../services/storage/objectbox_store.dart';
+import '../services/storage/repositories/flow_repository.dart';
 import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
 import '../services/storage/repositories/weight_entry_repository.dart';
@@ -54,6 +56,17 @@ Future<void> setupServiceLocator() async {
   );
   getIt.registerLazySingleton<WeightEntryRepository>(
     () => WeightEntryRepository(objectBoxStore.store),
+  );
+  getIt.registerLazySingleton<FlowRepository>(
+    () => FlowRepository(objectBoxStore.store),
+  );
+  getIt.registerLazySingleton<LegacyPlanMigration>(
+    () => LegacyPlanMigration(
+      flowRepository: getIt<FlowRepository>(),
+      settingsRepository: getIt<SettingsRepository>(),
+      photoRepository: getIt<PhotoRepository>(),
+      workoutLogRepository: getIt<WorkoutLogRepository>(),
+    ),
   );
 
   getIt.registerLazySingleton<TelegramClient>(() => TelegramClient());

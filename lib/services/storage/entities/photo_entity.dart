@@ -53,6 +53,11 @@ class PhotoEntity {
   /// of being scheduled, so this id goes unused for those).
   int notificationId;
 
+  /// The Flow this photo was taken in. 0 only for a photo from before
+  /// Flows existed, until `LegacyPlanMigration` assigns it.
+  @Index()
+  int flowId;
+
   PhotoEntity({
     this.id = 0,
     this.localPath,
@@ -69,6 +74,7 @@ class PhotoEntity {
     required this.lockRuleTypeSnapshot,
     this.milestoneThresholdSnapshot,
     required this.notificationId,
+    this.flowId = 0,
   });
 
   bool get isLocked =>

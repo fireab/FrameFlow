@@ -5,7 +5,7 @@
   "entities": [
     {
       "id": "1:5788101531698656422",
-      "lastPropertyId": "15:2032558621067310701",
+      "lastPropertyId": "16:6337779988302552507",
       "name": "PhotoEntity",
       "properties": [
         {
@@ -83,6 +83,13 @@
           "id": "15:2032558621067310701",
           "name": "milestoneThresholdSnapshot",
           "type": 6
+        },
+        {
+          "id": "16:6337779988302552507",
+          "name": "flowId",
+          "indexId": "1:1794325168282751759",
+          "type": 6,
+          "flags": 8
         }
       ],
       "relations": []
@@ -203,7 +210,7 @@
     },
     {
       "id": "3:639340681081686154",
-      "lastPropertyId": "3:8331691634758480202",
+      "lastPropertyId": "4:8676072880533442748",
       "name": "WorkoutLogEntity",
       "properties": [
         {
@@ -221,6 +228,13 @@
           "id": "3:8331691634758480202",
           "name": "source",
           "type": 9
+        },
+        {
+          "id": "4:8676072880533442748",
+          "name": "flowId",
+          "indexId": "2:5966707024860653778",
+          "type": 6,
+          "flags": 8
         }
       ],
       "relations": []
@@ -253,10 +267,99 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "5:524722415277874458",
+      "lastPropertyId": "16:1437680790821670922",
+      "name": "FlowEntity",
+      "properties": [
+        {
+          "id": "1:1306775143630404872",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7219193491783775682",
+          "name": "name",
+          "type": 9
+        },
+        {
+          "id": "3:6209009337984861642",
+          "name": "purpose",
+          "type": 9
+        },
+        {
+          "id": "4:7332644405131061591",
+          "name": "expectedResult",
+          "type": 9
+        },
+        {
+          "id": "5:7316309858516736351",
+          "name": "startDate",
+          "type": 10
+        },
+        {
+          "id": "6:7414570179842470524",
+          "name": "endDate",
+          "type": 10
+        },
+        {
+          "id": "7:1814293459002112289",
+          "name": "revealDayKeys",
+          "type": 26
+        },
+        {
+          "id": "8:7592320371658976552",
+          "name": "gymWeekdaysMask",
+          "type": 6
+        },
+        {
+          "id": "9:150493266255146054",
+          "name": "gymTimeMinutesOfDay",
+          "type": 6
+        },
+        {
+          "id": "10:7735291649205604815",
+          "name": "photoWeekdaysMask",
+          "type": 6
+        },
+        {
+          "id": "11:5525950972200072012",
+          "name": "photoTimeMinutesOfDay",
+          "type": 6
+        },
+        {
+          "id": "12:5884940589701750924",
+          "name": "maxPhotosPerDay",
+          "type": 6
+        },
+        {
+          "id": "13:7471984482888853661",
+          "name": "stoppedAt",
+          "type": 10
+        },
+        {
+          "id": "14:6961956967305680916",
+          "name": "stopReason",
+          "type": 9
+        },
+        {
+          "id": "15:6535003032996370495",
+          "name": "archivedAt",
+          "type": 10
+        },
+        {
+          "id": "16:1437680790821670922",
+          "name": "createdAt",
+          "type": 10
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "4:6269506416682512057",
-  "lastIndexId": "0:0",
+  "lastEntityId": "5:524722415277874458",
+  "lastIndexId": "2:5966707024860653778",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

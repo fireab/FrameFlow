@@ -1,4 +1,4 @@
-import 'package:objectbox/objectbox.dart';
+import '../../../objectbox.g.dart';
 
 import '../../../core/utils/workout_checkin_status.dart';
 import '../entities/workout_log_entity.dart';
@@ -58,6 +58,20 @@ class WorkoutLogRepository {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   List<WorkoutLogEntity> getAllForBackup() => getAll();
+
+  /// Moves every check-in not yet tied to a Flow into [flowId]. Returns how
+  /// many were updated.
+  int assignUntaggedToFlow(int flowId) {
+    final untagged = _box
+        .query(WorkoutLogEntity_.flowId.equals(0))
+        .build()
+        .find();
+    for (final entry in untagged) {
+      entry.flowId = flowId;
+    }
+    _box.putMany(untagged);
+    return untagged.length;
+  }
 
   /// Fresh-install restore (SRS FR-7.4): replaces the entire log history
   /// with what the backup contained. Bypasses the one-per-day gate on

@@ -14,6 +14,7 @@ import 'package:objectbox/internal.dart'
 import 'package:objectbox/objectbox.dart' as obx;
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
+import 'services/storage/entities/flow_entity.dart';
 import 'services/storage/entities/photo_entity.dart';
 import 'services/storage/entities/settings_entity.dart';
 import 'services/storage/entities/weight_entry_entity.dart';
@@ -25,7 +26,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(1, 5788101531698656422),
     name: 'PhotoEntity',
-    lastPropertyId: const obx_int.IdUid(15, 2032558621067310701),
+    lastPropertyId: const obx_int.IdUid(16, 6337779988302552507),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -117,6 +118,13 @@ final _entities = <obx_int.ModelEntity>[
         name: 'milestoneThresholdSnapshot',
         type: 6,
         flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 6337779988302552507),
+        name: 'flowId',
+        type: 6,
+        flags: 8,
+        indexId: const obx_int.IdUid(1, 1794325168282751759),
       ),
     ],
     relations: <obx_int.ModelRelation>[],
@@ -261,7 +269,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(3, 639340681081686154),
     name: 'WorkoutLogEntity',
-    lastPropertyId: const obx_int.IdUid(3, 8331691634758480202),
+    lastPropertyId: const obx_int.IdUid(4, 8676072880533442748),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -281,6 +289,13 @@ final _entities = <obx_int.ModelEntity>[
         name: 'source',
         type: 9,
         flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 8676072880533442748),
+        name: 'flowId',
+        type: 6,
+        flags: 8,
+        indexId: const obx_int.IdUid(2, 5966707024860653778),
       ),
     ],
     relations: <obx_int.ModelRelation>[],
@@ -314,6 +329,112 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(4, 2845647175706722956),
         name: 'unit',
         type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(5, 524722415277874458),
+    name: 'FlowEntity',
+    lastPropertyId: const obx_int.IdUid(16, 1437680790821670922),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1306775143630404872),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 7219193491783775682),
+        name: 'name',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 6209009337984861642),
+        name: 'purpose',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 7332644405131061591),
+        name: 'expectedResult',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 7316309858516736351),
+        name: 'startDate',
+        type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7414570179842470524),
+        name: 'endDate',
+        type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 1814293459002112289),
+        name: 'revealDayKeys',
+        type: 26,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 7592320371658976552),
+        name: 'gymWeekdaysMask',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 150493266255146054),
+        name: 'gymTimeMinutesOfDay',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 7735291649205604815),
+        name: 'photoWeekdaysMask',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 5525950972200072012),
+        name: 'photoTimeMinutesOfDay',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 5884940589701750924),
+        name: 'maxPhotosPerDay',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 7471984482888853661),
+        name: 'stoppedAt',
+        type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(14, 6961956967305680916),
+        name: 'stopReason',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(15, 6535003032996370495),
+        name: 'archivedAt',
+        type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 1437680790821670922),
+        name: 'createdAt',
+        type: 10,
         flags: 0,
       ),
     ],
@@ -365,8 +486,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(4, 6269506416682512057),
-    lastIndexId: const obx_int.IdUid(0, 0),
+    lastEntityId: const obx_int.IdUid(5, 524722415277874458),
+    lastIndexId: const obx_int.IdUid(2, 5966707024860653778),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -403,7 +524,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final lockRuleTypeSnapshotOffset = fbb.writeString(
           object.lockRuleTypeSnapshot,
         );
-        fbb.startTable(16);
+        fbb.startTable(17);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, localPathOffset);
         fbb.addOffset(2, remoteFileIdOffset);
@@ -419,6 +540,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addOffset(12, lockRuleTypeSnapshotOffset);
         fbb.addInt64(13, object.notificationId);
         fbb.addInt64(14, object.milestoneThresholdSnapshot);
+        fbb.addInt64(15, object.flowId);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -441,12 +563,10 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final localPathParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGetNullable(buffer, rootOffset, 6);
-        final remoteFileIdParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGetNullable(buffer, rootOffset, 8);
+        final localPathParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 6);
+        final remoteFileIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 8);
         final remoteFileUniqueIdParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 10);
@@ -476,9 +596,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final nextAttemptAtParam = nextAttemptAtValue == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(nextAttemptAtValue);
-        final lastErrorParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGetNullable(buffer, rootOffset, 24);
+        final lastErrorParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 24);
         final workoutCountAtCaptureParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -494,6 +613,12 @@ obx_int.ModelDefinition getObjectBoxModel() {
           buffer,
           rootOffset,
           30,
+          0,
+        );
+        final flowIdParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          34,
           0,
         );
         final object = PhotoEntity(
@@ -512,6 +637,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           lockRuleTypeSnapshot: lockRuleTypeSnapshotParam,
           milestoneThresholdSnapshot: milestoneThresholdSnapshotParam,
           notificationId: notificationIdParam,
+          flowId: flowIdParam,
         );
 
         return object;
@@ -580,9 +706,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           4,
           0,
         );
-        final profileNameParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 6, '');
+        final profileNameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
         final gymWeekdaysMaskParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -613,9 +738,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           32,
           0,
         );
-        final lockRuleTypeParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 16, '');
+        final lockRuleTypeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 16, '');
         final lockRuleFixedDurationDaysParam = const fb.Int64Reader()
             .vTableGetNullable(buffer, rootOffset, 18);
         final lockRuleFixedDayOfMonthPresetIndexParam = const fb.Int64Reader()
@@ -654,9 +778,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           42,
           0,
         );
-        final weightUnitParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 44, '');
+        final weightUnitParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 44, '');
         final cameraTimerSecondsParam = const fb.Int64Reader().vTableGet(
           buffer,
           rootOffset,
@@ -701,10 +824,11 @@ obx_int.ModelDefinition getObjectBoxModel() {
       },
       objectToFB: (WorkoutLogEntity object, fb.Builder fbb) {
         final sourceOffset = fbb.writeString(object.source);
-        fbb.startTable(4);
+        fbb.startTable(5);
         fbb.addInt64(0, object.id);
         fbb.addInt64(1, object.loggedAt.millisecondsSinceEpoch);
         fbb.addOffset(2, sourceOffset);
+        fbb.addInt64(3, object.flowId);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -720,13 +844,19 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final loggedAtParam = DateTime.fromMillisecondsSinceEpoch(
           const fb.Int64Reader().vTableGet(buffer, rootOffset, 6, 0),
         );
-        final sourceParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 8, '');
+        final sourceParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final flowIdParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          10,
+          0,
+        );
         final object = WorkoutLogEntity(
           id: idParam,
           loggedAt: loggedAtParam,
           source: sourceParam,
+          flowId: flowIdParam,
         );
 
         return object;
@@ -768,14 +898,155 @@ obx_int.ModelDefinition getObjectBoxModel() {
           8,
           0,
         );
-        final unitParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 10, '');
+        final unitParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
         final object = WeightEntryEntity(
           id: idParam,
           loggedAt: loggedAtParam,
           value: valueParam,
           unit: unitParam,
+        );
+
+        return object;
+      },
+    ),
+    FlowEntity: obx_int.EntityDefinition<FlowEntity>(
+      model: _entities[4],
+      toOneRelations: (FlowEntity object) => [],
+      toManyRelations: (FlowEntity object) => {},
+      getId: (FlowEntity object) => object.id,
+      setId: (FlowEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (FlowEntity object, fb.Builder fbb) {
+        final nameOffset = fbb.writeString(object.name);
+        final purposeOffset = fbb.writeString(object.purpose);
+        final expectedResultOffset = object.expectedResult == null
+            ? null
+            : fbb.writeString(object.expectedResult!);
+        final revealDayKeysOffset = fbb.writeListInt32(object.revealDayKeys);
+        final stopReasonOffset = object.stopReason == null
+            ? null
+            : fbb.writeString(object.stopReason!);
+        fbb.startTable(17);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, nameOffset);
+        fbb.addOffset(2, purposeOffset);
+        fbb.addOffset(3, expectedResultOffset);
+        fbb.addInt64(4, object.startDate.millisecondsSinceEpoch);
+        fbb.addInt64(5, object.endDate?.millisecondsSinceEpoch);
+        fbb.addOffset(6, revealDayKeysOffset);
+        fbb.addInt64(7, object.gymWeekdaysMask);
+        fbb.addInt64(8, object.gymTimeMinutesOfDay);
+        fbb.addInt64(9, object.photoWeekdaysMask);
+        fbb.addInt64(10, object.photoTimeMinutesOfDay);
+        fbb.addInt64(11, object.maxPhotosPerDay);
+        fbb.addInt64(12, object.stoppedAt?.millisecondsSinceEpoch);
+        fbb.addOffset(13, stopReasonOffset);
+        fbb.addInt64(14, object.archivedAt?.millisecondsSinceEpoch);
+        fbb.addInt64(15, object.createdAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final endDateValue = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          14,
+        );
+        final stoppedAtValue = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          28,
+        );
+        final archivedAtValue = const fb.Int64Reader().vTableGetNullable(
+          buffer,
+          rootOffset,
+          32,
+        );
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final nameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final purposeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final expectedResultParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 10);
+        final startDateParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 12, 0),
+        );
+        final endDateParam = endDateValue == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(endDateValue);
+        final revealDayKeysParam = const fb.ListReader<int>(
+          fb.Int32Reader(),
+          lazy: false,
+        ).vTableGet(buffer, rootOffset, 16, []);
+        final gymWeekdaysMaskParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          18,
+          0,
+        );
+        final gymTimeMinutesOfDayParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          20,
+          0,
+        );
+        final photoWeekdaysMaskParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        final photoTimeMinutesOfDayParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          24,
+          0,
+        );
+        final maxPhotosPerDayParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          26,
+          0,
+        );
+        final stoppedAtParam = stoppedAtValue == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(stoppedAtValue);
+        final stopReasonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 30);
+        final archivedAtParam = archivedAtValue == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(archivedAtValue);
+        final createdAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 34, 0),
+        );
+        final object = FlowEntity(
+          id: idParam,
+          name: nameParam,
+          purpose: purposeParam,
+          expectedResult: expectedResultParam,
+          startDate: startDateParam,
+          endDate: endDateParam,
+          revealDayKeys: revealDayKeysParam,
+          gymWeekdaysMask: gymWeekdaysMaskParam,
+          gymTimeMinutesOfDay: gymTimeMinutesOfDayParam,
+          photoWeekdaysMask: photoWeekdaysMaskParam,
+          photoTimeMinutesOfDay: photoTimeMinutesOfDayParam,
+          maxPhotosPerDay: maxPhotosPerDayParam,
+          stoppedAt: stoppedAtParam,
+          stopReason: stopReasonParam,
+          archivedAt: archivedAtParam,
+          createdAt: createdAtParam,
         );
 
         return object;
@@ -861,6 +1132,11 @@ class PhotoEntity_ {
   /// See [PhotoEntity.milestoneThresholdSnapshot].
   static final milestoneThresholdSnapshot =
       obx.QueryIntegerProperty<PhotoEntity>(_entities[0].properties[14]);
+
+  /// See [PhotoEntity.flowId].
+  static final flowId = obx.QueryIntegerProperty<PhotoEntity>(
+    _entities[0].properties[15],
+  );
 }
 
 /// [SettingsEntity] entity fields to define ObjectBox queries.
@@ -983,6 +1259,11 @@ class WorkoutLogEntity_ {
   static final source = obx.QueryStringProperty<WorkoutLogEntity>(
     _entities[2].properties[2],
   );
+
+  /// See [WorkoutLogEntity.flowId].
+  static final flowId = obx.QueryIntegerProperty<WorkoutLogEntity>(
+    _entities[2].properties[3],
+  );
 }
 
 /// [WeightEntryEntity] entity fields to define ObjectBox queries.
@@ -1005,5 +1286,88 @@ class WeightEntryEntity_ {
   /// See [WeightEntryEntity.unit].
   static final unit = obx.QueryStringProperty<WeightEntryEntity>(
     _entities[3].properties[3],
+  );
+}
+
+/// [FlowEntity] entity fields to define ObjectBox queries.
+class FlowEntity_ {
+  /// See [FlowEntity.id].
+  static final id = obx.QueryIntegerProperty<FlowEntity>(
+    _entities[4].properties[0],
+  );
+
+  /// See [FlowEntity.name].
+  static final name = obx.QueryStringProperty<FlowEntity>(
+    _entities[4].properties[1],
+  );
+
+  /// See [FlowEntity.purpose].
+  static final purpose = obx.QueryStringProperty<FlowEntity>(
+    _entities[4].properties[2],
+  );
+
+  /// See [FlowEntity.expectedResult].
+  static final expectedResult = obx.QueryStringProperty<FlowEntity>(
+    _entities[4].properties[3],
+  );
+
+  /// See [FlowEntity.startDate].
+  static final startDate = obx.QueryDateProperty<FlowEntity>(
+    _entities[4].properties[4],
+  );
+
+  /// See [FlowEntity.endDate].
+  static final endDate = obx.QueryDateProperty<FlowEntity>(
+    _entities[4].properties[5],
+  );
+
+  /// See [FlowEntity.revealDayKeys].
+  static final revealDayKeys = obx.QueryIntegerVectorProperty<FlowEntity>(
+    _entities[4].properties[6],
+  );
+
+  /// See [FlowEntity.gymWeekdaysMask].
+  static final gymWeekdaysMask = obx.QueryIntegerProperty<FlowEntity>(
+    _entities[4].properties[7],
+  );
+
+  /// See [FlowEntity.gymTimeMinutesOfDay].
+  static final gymTimeMinutesOfDay = obx.QueryIntegerProperty<FlowEntity>(
+    _entities[4].properties[8],
+  );
+
+  /// See [FlowEntity.photoWeekdaysMask].
+  static final photoWeekdaysMask = obx.QueryIntegerProperty<FlowEntity>(
+    _entities[4].properties[9],
+  );
+
+  /// See [FlowEntity.photoTimeMinutesOfDay].
+  static final photoTimeMinutesOfDay = obx.QueryIntegerProperty<FlowEntity>(
+    _entities[4].properties[10],
+  );
+
+  /// See [FlowEntity.maxPhotosPerDay].
+  static final maxPhotosPerDay = obx.QueryIntegerProperty<FlowEntity>(
+    _entities[4].properties[11],
+  );
+
+  /// See [FlowEntity.stoppedAt].
+  static final stoppedAt = obx.QueryDateProperty<FlowEntity>(
+    _entities[4].properties[12],
+  );
+
+  /// See [FlowEntity.stopReason].
+  static final stopReason = obx.QueryStringProperty<FlowEntity>(
+    _entities[4].properties[13],
+  );
+
+  /// See [FlowEntity.archivedAt].
+  static final archivedAt = obx.QueryDateProperty<FlowEntity>(
+    _entities[4].properties[14],
+  );
+
+  /// See [FlowEntity.createdAt].
+  static final createdAt = obx.QueryDateProperty<FlowEntity>(
+    _entities[4].properties[15],
   );
 }
