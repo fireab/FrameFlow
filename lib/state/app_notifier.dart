@@ -11,12 +11,14 @@ import '../services/backup/backup_service.dart';
 import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
+import '../services/flows/flow_status.dart';
 import '../services/flows/legacy_plan_migration.dart';
 import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
 import '../services/notifications/notification_service.dart';
 import '../services/storage/entities/photo_entity.dart';
 import '../services/storage/entities/settings_entity.dart';
+import '../services/storage/repositories/flow_repository.dart';
 import '../services/storage/repositories/photo_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
 import '../services/storage/repositories/weight_entry_repository.dart';
@@ -53,6 +55,7 @@ class AppNotifier extends Notifier<AppState> {
   BackupService get _backupService => getIt<BackupService>();
   CaptureFlowService get _captureFlowService => getIt<CaptureFlowService>();
   LegacyPlanMigration get _legacyPlanMigration => getIt<LegacyPlanMigration>();
+  FlowRepository get _flowRepository => getIt<FlowRepository>();
 
   @override
   AppState build() {
@@ -98,10 +101,8 @@ class AppNotifier extends Notifier<AppState> {
     // so a returning user's reminders are always re-established even if
     // something cleared them between sessions (e.g. a device reboot that
     // the OS boot receiver didn't catch, or a reinstall).
-    await _notificationService.rescheduleAllFromDb(
-      settings: settings,
-      allPhotos: _photoRepository.getAll(),
-    );
+    await _rescheduleNotifications();
+    _remindersRefreshedOn = DateTime.now();
     // A cross-session backstop for the deferred workout/weight backup
     // flush below: `_backupDirty` lives only in memory, so it can't
     // survive the process actually being killed mid-flush. Attempting a
@@ -257,10 +258,7 @@ class AppNotifier extends Notifier<AppState> {
       await _legacyPlanMigration.run();
       final settings = _settingsRepository.getOrCreate();
       _applySettingsToDraft(settings);
-      await _notificationService.rescheduleAllFromDb(
-        settings: settings,
-        allPhotos: _photoRepository.getAll(),
-      );
+      await _rescheduleNotifications();
       state = state.copyWith(screen: AppScreen.main, restoreInProgress: false);
     } on WrongRecoveryCodeException {
       state = state.copyWith(
@@ -388,6 +386,14 @@ class AppNotifier extends Notifier<AppState> {
     _persistSettings();
   }
 
+  /// Resyncs every reminder/alert against the current Flow — see
+  /// `NotificationService.rescheduleAllFromDb`.
+  Future<void> _rescheduleNotifications() =>
+      _notificationService.rescheduleAllFromDb(
+        flow: _flowRepository.getCurrent(DateTime.now()),
+        allPhotos: _photoRepository.getAll(),
+      );
+
   Future<void> _persistSettings() async {
     final settings = _settingsRepository.getOrCreate();
     settings
@@ -404,6 +410,19 @@ class AppNotifier extends Notifier<AppState> {
       ..lockRuleMilestoneThreshold = state.lockRuleMilestoneThreshold
       ..appLockGracePeriodMinutes = state.appLockGracePeriodMinutes;
     await _settingsRepository.save(settings);
+    // Until schedules are edited on the Flow itself, the Settings schedule
+    // editors write through to the current Flow, which is what capture,
+    // the progress ring and reminders actually follow.
+    final flow = _flowRepository.getCurrent(DateTime.now());
+    if (flow != null) {
+      flow
+        ..gymWeekdaysMask = settings.gymWeekdaysMask
+        ..gymTimeMinutesOfDay = settings.gymTimeMinutesOfDay
+        ..photoWeekdaysMask = settings.photoWeekdaysMask
+        ..photoTimeMinutesOfDay = settings.photoTimeMinutesOfDay
+        ..maxPhotosPerDay = settings.maxPhotosPerDay;
+      await _flowRepository.update(flow);
+    }
     // Every settings edit (schedule, lock rule, app-lock grace period) is
     // backed-up data too — without this, editing your gym schedule and
     // nothing else wouldn't show up as "pending" anywhere, and wouldn't
@@ -422,11 +441,7 @@ class AppNotifier extends Notifier<AppState> {
     _rescheduleDebounce?.cancel();
     final completer = Completer<void>();
     _rescheduleDebounce = Timer(const Duration(milliseconds: 600), () async {
-      final settings = _settingsRepository.getOrCreate();
-      await _notificationService.rescheduleAllFromDb(
-        settings: settings,
-        allPhotos: _photoRepository.getAll(),
-      );
+      await _rescheduleNotifications();
       completer.complete();
     });
     return completer.future;
@@ -450,10 +465,7 @@ class AppNotifier extends Notifier<AppState> {
     // Until the create-a-Flow step replaces "Set your rhythm" in
     // onboarding, the rhythm just chosen becomes the user's first Flow.
     await _legacyPlanMigration.run();
-    await _notificationService.rescheduleAllFromDb(
-      settings: settings,
-      allPhotos: const [],
-    );
+    await _rescheduleNotifications();
     state = state.copyWith(screen: AppScreen.main, tab: MainTab.timeline);
   }
 
@@ -544,13 +556,22 @@ class AppNotifier extends Notifier<AppState> {
   // ---- Workout check-in --------------------------------------------------------
 
   /// One check-in per calendar day (enforced in `WorkoutLogRepository` — a
-  /// `null` return here means today was already logged, so there's
-  /// nothing new to evaluate or back up).
-  Future<void> logWorkout() async {
-    final entry = await _workoutLogRepository.logWorkout();
-    if (entry == null) return;
+  /// `null` entry means today was already logged, so there's nothing new
+  /// to evaluate or back up). A check-in counts toward the Active Flow, so
+  /// with none running there's nothing to log it against. Returns whether
+  /// a check-in was recorded.
+  Future<bool> logWorkout() async {
+    final flow = _flowRepository.getCurrent(DateTime.now());
+    if (flow == null ||
+        flowStatusOn(flow, DateTime.now()) != FlowStatus.active) {
+      return false;
+    }
+    final entry = await _workoutLogRepository.logWorkout(flowId: flow.id);
+    if (entry == null) return false;
+    // Only photos from before Flows existed can still be milestone-locked.
     await _unlockRuleEngine.reevaluateMilestones();
     _markBackupDirty();
+    return true;
   }
 
   /// Reverses a wrong tap — only works within `workoutUndoWindow` of
@@ -644,6 +665,13 @@ class AppNotifier extends Notifier<AppState> {
       await _captureFlowService.captureAndQueue(rawBytes);
       state = state.copyWith(captureState: CaptureState.done);
     } on DailyPhotoLimitReachedException catch (e) {
+      state = state.copyWith(captureState: CaptureState.idle, toast: e.message);
+      _toastTimer?.cancel();
+      _toastTimer = Timer(
+        const Duration(seconds: 2),
+        () => state = state.copyWith(toast: null),
+      );
+    } on NoActiveFlowException catch (e) {
       state = state.copyWith(captureState: CaptureState.idle, toast: e.message);
       _toastTimer?.cancel();
       _toastTimer = Timer(
@@ -793,6 +821,28 @@ class AppNotifier extends Notifier<AppState> {
   /// `inactive` also fires for brief, non-backgrounding interruptions
   /// (an incoming call overlay, pulling down the notification shade) that
   /// shouldn't count toward the grace period.
+  DateTime? _remindersRefreshedOn;
+
+  /// Flow reminders are scheduled only a couple of weeks ahead (see
+  /// `NotificationService.rescheduleAllFromDb`), so top them up on the
+  /// first resume of each day — which is also what drops them once the
+  /// Flow has ended.
+  void _refreshRemindersIfNewDay() {
+    if (state.screen != AppScreen.main && state.screen != AppScreen.locked) {
+      return; // not onboarded yet
+    }
+    final today = DateTime.now();
+    final last = _remindersRefreshedOn;
+    if (last != null &&
+        last.year == today.year &&
+        last.month == today.month &&
+        last.day == today.day) {
+      return;
+    }
+    _remindersRefreshedOn = today;
+    unawaited(_rescheduleNotifications());
+  }
+
   Future<void> handleAppLifecycleChange(
     AppLifecycleState lifecycleState,
   ) async {
@@ -802,6 +852,7 @@ class AppNotifier extends Notifier<AppState> {
       return;
     }
     if (lifecycleState != AppLifecycleState.resumed) return;
+    _refreshRemindersIfNewDay();
 
     final backgroundedAt = _backgroundedAt;
     _backgroundedAt = null;

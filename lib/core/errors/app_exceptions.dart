@@ -67,6 +67,13 @@ class ImageTooLargeAfterCompressionException extends CaptureException {
   const ImageTooLargeAfterCompressionException(super.message);
 }
 
+/// Capture outside an Active Flow — none exists, or the current one
+/// hasn't started yet.
+class NoActiveFlowException extends CaptureException {
+  const NoActiveFlowException()
+    : super("You don't have an active Flow right now.");
+}
+
 class DailyPhotoLimitReachedException extends CaptureException {
   final int limit;
   const DailyPhotoLimitReachedException(this.limit)

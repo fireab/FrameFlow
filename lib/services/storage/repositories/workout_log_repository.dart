@@ -21,10 +21,10 @@ class WorkoutLogRepository {
   /// working out, not that many button presses. Returns `null` without
   /// writing anything if [at] (defaulting to now) already has an entry, so
   /// callers can tell a genuine write from a no-op.
-  Future<WorkoutLogEntity?> logWorkout({DateTime? at}) async {
+  Future<WorkoutLogEntity?> logWorkout({DateTime? at, int flowId = 0}) async {
     final loggedAt = at ?? DateTime.now();
     if (_entryOn(loggedAt) != null) return null;
-    final entry = WorkoutLogEntity(loggedAt: loggedAt);
+    final entry = WorkoutLogEntity(loggedAt: loggedAt, flowId: flowId);
     entry.id = _box.put(entry);
     return entry;
   }

@@ -154,4 +154,34 @@ void main() {
       expect(resolved, wednesday);
     });
   });
+
+  group('Flow end date', () {
+    test('days after the Flow ended are not counted in the ring', () {
+      final progress = computeMonthlyProgress(
+        today: DateTime(2026, 11, 20),
+        trackingStartedAt: DateTime(2026, 11, 1),
+        trackingEndsAt: DateTime(2026, 11, 10),
+        gymWeekdays: List.filled(7, true),
+        photoWeekdays: List.filled(7, false),
+        workoutDays: {},
+        photoDays: {},
+      );
+      expect(progress.totalScheduledDays, 10);
+    });
+
+    test('days after the Flow ended show no markers', () {
+      final activity = computeDayActivity(
+        day: DateTime(2026, 11, 12),
+        today: DateTime(2026, 11, 20),
+        trackingStartedAt: DateTime(2026, 11, 1),
+        trackingEndsAt: DateTime(2026, 11, 10),
+        gymScheduled: true,
+        photoScheduled: true,
+        hasWorkout: false,
+        hasPhoto: false,
+      );
+      expect(activity.gym, DayActivityLevel.none);
+      expect(activity.photo, DayActivityLevel.none);
+    });
+  });
 }

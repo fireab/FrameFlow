@@ -26,6 +26,7 @@ DayActivity computeDayActivity({
   required DateTime day, // normalized to midnight
   required DateTime today, // normalized to midnight
   required DateTime trackingStartedAt, // normalized to midnight
+  DateTime? trackingEndsAt, // normalized to midnight; the Flow's end date
   required bool gymScheduled,
   required bool photoScheduled,
   required bool hasWorkout,
@@ -34,7 +35,9 @@ DayActivity computeDayActivity({
   // Days before the app was ever tracking never had a real schedule in
   // effect, so they're not "missed" — just ignored, even if a done event
   // happens to fall on one (e.g. a restored backup with older history).
-  if (day.isBefore(trackingStartedAt)) {
+  // Same for days after the Flow ended — its schedule no longer applies.
+  if (day.isBefore(trackingStartedAt) ||
+      (trackingEndsAt != null && day.isAfter(trackingEndsAt))) {
     return const DayActivity(
       gym: DayActivityLevel.none,
       photo: DayActivityLevel.none,
@@ -81,7 +84,8 @@ DateTime resolveTrackingStart({
 /// the full point for doing that one thing, while a day with both earns
 /// 0.5 per obligation — so doing both on the same day is not worth more
 /// than doing the one thing on a single-obligation day. Days before
-/// [resolveTrackingStart] and days after [today] are excluded entirely.
+/// [resolveTrackingStart], after [today], and after [trackingEndsAt] (the
+/// Flow's end date) are excluded entirely.
 class MonthlyProgress {
   final double earnedPoints;
   final int totalScheduledDays;
@@ -100,6 +104,7 @@ class MonthlyProgress {
 MonthlyProgress computeMonthlyProgress({
   required DateTime today, // normalized to midnight
   required DateTime trackingStartedAt, // normalized to midnight, already resolved via resolveTrackingStart
+  DateTime? trackingEndsAt, // normalized to midnight; the Flow's end date
   required List<bool> gymWeekdays,
   required List<bool> photoWeekdays,
   required Set<DateTime> workoutDays,
@@ -110,12 +115,16 @@ MonthlyProgress computeMonthlyProgress({
       ? trackingStartedAt
       : monthStart;
 
+  final rangeEnd = trackingEndsAt != null && trackingEndsAt.isBefore(today)
+      ? trackingEndsAt
+      : today;
+
   var earned = 0.0;
   var totalDays = 0;
 
   for (
     var day = rangeStart;
-    !day.isAfter(today);
+    !day.isAfter(rangeEnd);
     day = day.add(const Duration(days: 1))
   ) {
     final weekdayIndex = day.weekday % 7; // 0=Sunday..6=Saturday

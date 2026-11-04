@@ -39,4 +39,19 @@ class AppConstants {
   static const int gymCatchUpNotificationId = 1900;
   static const int photoCatchUpNotificationId = 1901;
   static const int dynamicNotificationIdStart = 10000;
+
+  // Flow-bounded one-shot reminders and reveal alerts (see
+  // `NotificationService.rescheduleAllFromDb`). Reminders are scheduled
+  // day by day, only as far as [flowReminderHorizonDays] ahead and never
+  // past the Flow's end date, so they stop on their own when it ends.
+  static const int flowReminderHorizonDays = 14;
+  static const int gymOneShotNotificationIdBase = 3000; // +day offset
+  static const int photoOneShotNotificationIdBase = 3100; // +day offset
+  static const int revealNotificationIdBase = 3200; // +reveal index
+  static const int maxRevealNotifications = 64;
+  static const int flowCompleteNotificationId = 3300;
+
+  /// Reveals unlock at midnight, but the "Reveal day" alert waits for a
+  /// civilized hour.
+  static const int revealAlertMinutesOfDay = 9 * 60;
 }

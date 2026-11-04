@@ -3,9 +3,13 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/constants.dart';
+import '../flows/flow_status.dart';
+import '../flows/reveal_dates.dart';
 import '../lock/unlock_rule_engine.dart';
+import '../storage/entities/flow_entity.dart';
 import '../storage/entities/photo_entity.dart';
-import '../storage/entities/settings_entity.dart';
+import 'flow_reminder_plan.dart';
 import 'notification_ids.dart';
 
 /// SRS FR-3.*: local OS alarms for Gym Time, Photo Time, and per-photo
@@ -186,30 +190,167 @@ class NotificationService {
   Future<void> cancelUnlockAlert(int notificationId) =>
       _plugin.cancel(notificationId);
 
-  /// The single idempotent resync point — call on app startup, after any
-  /// schedule/lock-rule edit, and after a backup restore. Milestone photos
-  /// are deliberately excluded: they're event-driven (see
-  /// [UnlockRuleEngine]), not schedule-driven.
+  /// The single idempotent resync point — call on app startup, once a day
+  /// on resume, after any Flow/schedule edit, and after a backup restore.
+  /// [flow] is the current (Active or Upcoming) Flow, or null.
+  ///
+  /// - A Flow with an end date gets one-shot gym/photo reminders for the
+  ///   next [AppConstants.flowReminderHorizonDays] days only, never past
+  ///   its end date — so reminders stop on their own when the Flow ends,
+  ///   instead of repeating weekly forever. Plus one "Reveal day" alert per
+  ///   remaining reveal date and a "Flow complete" alert.
+  /// - A plan converted from before Flows (no end date yet) keeps the old
+  ///   weekly repeating reminders.
+  /// - No current Flow: no reminders at all.
+  ///
+  /// Per-photo unlock alerts remain only for photos taken under an old
+  /// fixed-duration/fixed-date rule; milestone photos are event-driven
+  /// (see [UnlockRuleEngine]) and reveal photos are covered by the Reveal
+  /// day alert.
   Future<void> rescheduleAllFromDb({
-    required SettingsEntity settings,
+    required FlowEntity? flow,
     required List<PhotoEntity> allPhotos,
   }) async {
-    await scheduleGymReminders(
-      settings.gymWeekdays,
-      settings.gymTimeMinutesOfDay,
-    );
-    await schedulePhotoReminders(
-      settings.photoWeekdays,
-      settings.photoTimeMinutesOfDay,
-    );
+    final now = DateTime.now();
+    final current = flow != null && isCurrentFlow(flow, now) ? flow : null;
+    await _cancelFlowAlerts();
+
+    final end = current?.endDate;
+    if (current == null || end == null) {
+      // Weekly repeating (converted plan) or nothing at all — both
+      // schedule calls cancel every weekday they don't schedule.
+      await scheduleGymReminders(
+        current?.gymWeekdays ?? _noWeekdays,
+        current?.gymTimeMinutesOfDay ?? 0,
+      );
+      await schedulePhotoReminders(
+        current?.photoWeekdays ?? _noWeekdays,
+        current?.photoTimeMinutesOfDay ?? 0,
+      );
+    } else {
+      await scheduleGymReminders(_noWeekdays, 0);
+      await schedulePhotoReminders(_noWeekdays, 0);
+      await _scheduleFlowAlerts(current, end, now);
+    }
 
     for (final photo in allPhotos) {
-      final isScheduledType =
-          photo.lockRuleTypeSnapshot != LockRuleType.milestone.snapshotValue;
-      if (isScheduledType && photo.isLocked) {
+      final isLegacyScheduledType =
+          photo.lockRuleTypeSnapshot ==
+              LockRuleType.fixedDuration.snapshotValue ||
+          photo.lockRuleTypeSnapshot == LockRuleType.fixedDate.snapshotValue;
+      if (isLegacyScheduledType && photo.isLocked) {
         await scheduleUnlockAlert(photo);
       }
     }
+  }
+
+  static const List<bool> _noWeekdays = [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+  ];
+
+  Future<void> _scheduleFlowAlerts(
+    FlowEntity flow,
+    DateTime end,
+    DateTime now,
+  ) async {
+    for (final slot in oneShotReminderDays(
+      weekdays: flow.gymWeekdays,
+      start: flow.startDate,
+      end: end,
+      today: now,
+      horizonDays: AppConstants.flowReminderHorizonDays,
+    )) {
+      await _scheduleOnce(
+        id: NotificationIds.gymOneShot(slot.dayOffset),
+        at: _atMinutes(slot.day, flow.gymTimeMinutesOfDay),
+        channel: _gymChannel,
+        title: 'Gym time',
+        body: "It's time to hit the gym.",
+      );
+    }
+    for (final slot in oneShotReminderDays(
+      weekdays: flow.photoWeekdays,
+      start: flow.startDate,
+      end: end,
+      today: now,
+      horizonDays: AppConstants.flowReminderHorizonDays,
+    )) {
+      await _scheduleOnce(
+        id: NotificationIds.photoOneShot(slot.dayOffset),
+        at: _atMinutes(slot.day, flow.photoTimeMinutesOfDay),
+        channel: _photoChannel,
+        title: 'Photo time',
+        body: 'Time for your progress photo.',
+      );
+    }
+    for (final slot in upcomingRevealDays(
+      reveals: flow.revealDayKeys.map(dayFromKey).toList(),
+      today: now,
+    )) {
+      if (slot.index >= AppConstants.maxRevealNotifications) break;
+      await _scheduleOnce(
+        id: NotificationIds.reveal(slot.index),
+        at: _atMinutes(slot.day, AppConstants.revealAlertMinutesOfDay),
+        channel: _unlockChannel,
+        title: 'Reveal day',
+        body: 'Your latest progress photos are ready to view.',
+      );
+    }
+    await _scheduleOnce(
+      id: NotificationIds.flowComplete,
+      at: _atMinutes(addDays(end, 1), AppConstants.revealAlertMinutesOfDay),
+      channel: _unlockChannel,
+      title: 'Flow complete',
+      body: '"${flow.name}" is complete — all its photos are revealed.',
+    );
+  }
+
+  Future<void> _cancelFlowAlerts() async {
+    for (var i = 0; i <= AppConstants.flowReminderHorizonDays; i++) {
+      await _plugin.cancel(NotificationIds.gymOneShot(i));
+      await _plugin.cancel(NotificationIds.photoOneShot(i));
+    }
+    for (var i = 0; i < AppConstants.maxRevealNotifications; i++) {
+      await _plugin.cancel(NotificationIds.reveal(i));
+    }
+    await _plugin.cancel(NotificationIds.flowComplete);
+  }
+
+  DateTime _atMinutes(DateTime day, int minutesOfDay) => DateTime(
+    day.year,
+    day.month,
+    day.day,
+    minutesOfDay ~/ 60,
+    minutesOfDay % 60,
+  );
+
+  /// Skips times already in the past — `zonedSchedule` rejects them, and a
+  /// reminder for earlier today is the resume catch-up's job instead.
+  Future<void> _scheduleOnce({
+    required int id,
+    required DateTime at,
+    required AndroidNotificationChannel channel,
+    required String title,
+    required String body,
+  }) async {
+    final scheduled = tz.TZDateTime.from(at, tz.local);
+    if (!scheduled.isAfter(tz.TZDateTime.now(tz.local))) return;
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      scheduled,
+      NotificationDetails(
+        android: AndroidNotificationDetails(channel.id, channel.name),
+      ),
+      androidScheduleMode: _scheduleMode,
+    );
   }
 
   Future<void> _scheduleWeekly({

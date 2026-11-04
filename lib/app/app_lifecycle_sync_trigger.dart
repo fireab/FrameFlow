@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../services/flows/flow_status.dart';
 import '../services/notifications/notification_service.dart';
+import '../services/storage/repositories/flow_repository.dart';
 import '../services/storage/repositories/settings_repository.dart';
 import '../services/sync/connectivity_monitor.dart';
 import '../services/sync/sync_queue.dart';
@@ -31,6 +33,7 @@ class AppLifecycleSyncTrigger extends WidgetsBindingObserver {
   final ConnectivityMonitor _connectivityMonitor;
   final NotificationService _notificationService;
   final SettingsRepository _settingsRepository;
+  final FlowRepository _flowRepository;
   StreamSubscription<bool>? _connectivitySubscription;
 
   AppLifecycleSyncTrigger(
@@ -38,6 +41,7 @@ class AppLifecycleSyncTrigger extends WidgetsBindingObserver {
     this._connectivityMonitor,
     this._notificationService,
     this._settingsRepository,
+    this._flowRepository,
   );
 
   void start() {
@@ -64,24 +68,27 @@ class AppLifecycleSyncTrigger extends WidgetsBindingObserver {
   }
 
   Future<void> _catchUpDueReminders() async {
-    final settings = _settingsRepository.getOrCreate();
     final now = DateTime.now();
+    // Reminders follow the Active Flow — none running, nothing is due.
+    final flow = _flowRepository.getCurrent(now);
+    if (flow == null || flowStatusOn(flow, now) != FlowStatus.active) return;
+    final settings = _settingsRepository.getOrCreate();
     final today = DateTime(now.year, now.month, now.day);
     final todayMinutesOfDay = now.hour * 60 + now.minute;
     final todayWeekdayIndex = now.weekday % 7; // 0=Sunday..6=Saturday
 
     var changed = false;
 
-    if (settings.gymWeekdays[todayWeekdayIndex] &&
-        todayMinutesOfDay >= settings.gymTimeMinutesOfDay &&
+    if (flow.gymWeekdays[todayWeekdayIndex] &&
+        todayMinutesOfDay >= flow.gymTimeMinutesOfDay &&
         !_isSameDay(settings.lastGymCatchUpAt, today)) {
       await _notificationService.showImmediateGymReminder();
       settings.lastGymCatchUpAt = today;
       changed = true;
     }
 
-    if (settings.photoWeekdays[todayWeekdayIndex] &&
-        todayMinutesOfDay >= settings.photoTimeMinutesOfDay &&
+    if (flow.photoWeekdays[todayWeekdayIndex] &&
+        todayMinutesOfDay >= flow.photoTimeMinutesOfDay &&
         !_isSameDay(settings.lastPhotoCatchUpAt, today)) {
       await _notificationService.showImmediatePhotoReminder();
       settings.lastPhotoCatchUpAt = today;

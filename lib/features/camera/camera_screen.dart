@@ -58,12 +58,14 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
     final settings = ref.read(settingsProvider).valueOrNull;
     final photos = ref.read(photosProvider).valueOrNull;
-    if (settings == null || photos == null) {
+    if (settings == null ||
+        photos == null ||
+        !ref.read(flowsProvider).hasValue) {
       return; // still loading — ignore the tap rather than guess
     }
 
     final availability = checkCaptureAvailability(
-      settings: settings,
+      flow: ref.read(currentFlowProvider),
       allPhotos: photos,
     );
     if (!availability.canCapture) {
@@ -158,11 +160,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     final notifier = ref.read(appNotifierProvider.notifier);
     final settingsAsync = ref.watch(settingsProvider);
     final photosAsync = ref.watch(photosProvider);
-    final availability =
-        (settingsAsync.valueOrNull == null || photosAsync.valueOrNull == null)
+    final flowsLoaded = ref.watch(flowsProvider).hasValue;
+    final currentFlow = ref.watch(currentFlowProvider);
+    final availability = (!flowsLoaded || photosAsync.valueOrNull == null)
         ? null
         : checkCaptureAvailability(
-            settings: settingsAsync.valueOrNull!,
+            flow: currentFlow,
             allPhotos: photosAsync.valueOrNull!,
           );
     final shutterDimmed =

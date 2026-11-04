@@ -21,4 +21,15 @@ class NotificationIds {
   /// immediately, so one id each is enough (no per-weekday band needed).
   static int get gymCatchUp => AppConstants.gymCatchUpNotificationId;
   static int get photoCatchUp => AppConstants.photoCatchUpNotificationId;
+
+  /// One-shot reminders for a Flow with an end date, keyed by how many
+  /// days from today they fire (0..[AppConstants.flowReminderHorizonDays]).
+  static int gymOneShot(int dayOffset) =>
+      AppConstants.gymOneShotNotificationIdBase + dayOffset;
+  static int photoOneShot(int dayOffset) =>
+      AppConstants.photoOneShotNotificationIdBase + dayOffset;
+
+  static int reveal(int index) => AppConstants.revealNotificationIdBase + index;
+
+  static int get flowComplete => AppConstants.flowCompleteNotificationId;
 }

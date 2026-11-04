@@ -52,6 +52,12 @@ class PhotoRepository {
 
   int count() => _box.count();
 
+  List<PhotoEntity> getByFlow(int flowId) => _box
+      .query(PhotoEntity_.flowId.equals(flowId))
+      .order(PhotoEntity_.capturedAt)
+      .build()
+      .find();
+
   /// Moves every photo not yet tied to a Flow into [flowId]. Returns how
   /// many were updated.
   int assignUntaggedToFlow(int flowId) {

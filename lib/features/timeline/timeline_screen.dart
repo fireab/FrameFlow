@@ -55,38 +55,37 @@ class TimelineScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final photosAsync = ref.watch(photosProvider);
-    final settingsAsync = ref.watch(settingsProvider);
+    final flow = ref.watch(displayedFlowProvider);
     final workoutLogsAsync = ref.watch(workoutLogsProvider);
     final view = ref.watch(appNotifierProvider.select((s) => s.timelineView));
     final notifier = ref.read(appNotifierProvider.notifier);
 
     final photos = photosAsync.valueOrNull ?? const [];
-    final settings = settingsAsync.valueOrNull;
     final workoutLogs = workoutLogsAsync.valueOrNull ?? const [];
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    // The ring describes the displayed Flow only — its schedule, its range,
+    // its own check-ins and photos.
     final workoutDays = workoutLogs
+        .where((w) => w.flowId == flow?.id)
         .map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day))
         .toSet();
     final photoDays = photos
+        .where((p) => p.flowId == flow?.id)
         .map(
           (p) =>
               DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day),
         )
         .toSet();
-    final monthlyProgress = settings == null
+    final monthlyProgress = flow == null
         ? const MonthlyProgress(earnedPoints: 0, totalScheduledDays: 0)
         : computeMonthlyProgress(
             today: today,
-            trackingStartedAt: resolveTrackingStart(
-              trackingStartedAt: settings.trackingStartedAt,
-              workoutDays: workoutDays,
-              photoDays: photoDays,
-              today: today,
-            ),
-            gymWeekdays: settings.gymWeekdays,
-            photoWeekdays: settings.photoWeekdays,
+            trackingStartedAt: flow.startDate,
+            trackingEndsAt: flow.endDate,
+            gymWeekdays: flow.gymWeekdays,
+            photoWeekdays: flow.photoWeekdays,
             workoutDays: workoutDays,
             photoDays: photoDays,
           );

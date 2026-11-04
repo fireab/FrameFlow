@@ -9,6 +9,7 @@ import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
 import '../services/export/gallery_export_service.dart';
+import '../services/flows/flow_service.dart';
 import '../services/flows/legacy_plan_migration.dart';
 import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
@@ -59,6 +60,12 @@ Future<void> setupServiceLocator() async {
   );
   getIt.registerLazySingleton<FlowRepository>(
     () => FlowRepository(objectBoxStore.store),
+  );
+  getIt.registerLazySingleton<FlowService>(
+    () => FlowService(
+      flowRepository: getIt<FlowRepository>(),
+      photoRepository: getIt<PhotoRepository>(),
+    ),
   );
   getIt.registerLazySingleton<LegacyPlanMigration>(
     () => LegacyPlanMigration(
@@ -128,6 +135,7 @@ Future<void> setupServiceLocator() async {
       crypto: getIt<CryptoService>(),
       photoRepository: getIt<PhotoRepository>(),
       settingsRepository: getIt<SettingsRepository>(),
+      flowRepository: getIt<FlowRepository>(),
       workoutLogRepository: getIt<WorkoutLogRepository>(),
       unlockRuleEngine: getIt<UnlockRuleEngine>(),
       enqueueForSync: (photoId) => getIt<SyncQueue>().enqueue(photoId),

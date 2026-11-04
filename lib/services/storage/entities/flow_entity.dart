@@ -79,4 +79,17 @@ class FlowEntity {
   }) : revealDayKeys = revealDayKeys ?? [];
 
   bool get isArchived => archivedAt != null;
+
+  /// True once the Flow has an end date and reveal dates — i.e. it was
+  /// created as a Flow. A plan converted from before Flows existed has
+  /// neither until the user sets them, and keeps the old lock rule
+  /// meanwhile.
+  bool get usesRevealDates => endDate != null && revealDayKeys.isNotEmpty;
+
+  /// 0=Sunday..6=Saturday, same convention as `SettingsEntity`.
+  List<bool> get gymWeekdays =>
+      List.generate(7, (i) => (gymWeekdaysMask >> i) & 1 == 1);
+
+  List<bool> get photoWeekdays =>
+      List.generate(7, (i) => (photoWeekdaysMask >> i) & 1 == 1);
 }

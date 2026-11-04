@@ -1,5 +1,6 @@
+import '../../services/flows/flow_status.dart';
+import '../../services/storage/entities/flow_entity.dart';
 import '../../services/storage/entities/photo_entity.dart';
-import '../../services/storage/entities/settings_entity.dart';
 
 bool isSameCalendarDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
@@ -12,23 +13,40 @@ int countPhotosCapturedOn(List<PhotoEntity> photos, DateTime day) =>
 /// (7) to 0 and leaves Monday..Saturday (1..6) unchanged.
 int todayWeekdayIndex() => DateTime.now().weekday % 7;
 
-/// Mirrors the check `CaptureFlowService.captureAndQueue` itself enforces
-/// (see `DailyPhotoLimitReachedException`) — kept here as a pure function
-/// so the Camera screen can gate the shutter button on the exact same
-/// two conditions before a capture is even attempted, not just react to
-/// the service throwing after the fact.
+/// Mirrors the checks `CaptureFlowService.captureAndQueue` itself enforces
+/// (see `NoActiveFlowException`, `DailyPhotoLimitReachedException`) — kept
+/// here as a pure function so the Camera screen can gate the shutter
+/// button on the exact same conditions before a capture is even attempted,
+/// not just react to the service throwing after the fact. [flow] is the
+/// current Flow (Active or Upcoming), or null when there is none.
 ({bool canCapture, String? blockedReason}) checkCaptureAvailability({
-  required SettingsEntity settings,
+  required FlowEntity? flow,
   required List<PhotoEntity> allPhotos,
+  DateTime? now,
 }) {
-  if (!settings.photoWeekdays[todayWeekdayIndex()]) {
+  final at = now ?? DateTime.now();
+  if (flow == null) {
+    return (
+      canCapture: false,
+      blockedReason: "You don't have an active Flow right now.",
+    );
+  }
+  if (flowStatusOn(flow, at) == FlowStatus.upcoming) {
+    final start = flow.startDate;
+    return (
+      canCapture: false,
+      blockedReason:
+          'Your Flow starts on ${start.day}/${start.month}/${start.year}.',
+    );
+  }
+  if (!flow.photoWeekdays[at.weekday % 7]) {
     return (
       canCapture: false,
       blockedReason: "Today isn't one of your scheduled photo days.",
     );
   }
-  final capturedToday = countPhotosCapturedOn(allPhotos, DateTime.now());
-  if (capturedToday >= settings.maxPhotosPerDay) {
+  final capturedToday = countPhotosCapturedOn(allPhotos, at);
+  if (capturedToday >= flow.maxPhotosPerDay) {
     return (
       canCapture: false,
       blockedReason: "You've reached today's photo limit.",

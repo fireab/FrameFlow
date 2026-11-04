@@ -23,6 +23,11 @@ extension LockRuleTypeSnapshot on LockRuleType {
   };
 }
 
+/// `PhotoEntity.lockRuleTypeSnapshot` for a photo that unlocks on its
+/// Flow's next reveal date (`reveal_dates.dart`) rather than one of the
+/// [LockRuleType] rules above, which only pre-Flows plans still use.
+const String revealLockRuleSnapshot = 'reveal';
+
 /// Day-of-month presets shown in the UI, in the exact order the prototype
 /// defines them: 1st / 15th / Last day.
 const List<int?> fixedDateDayOfMonthPresets = [1, 15, null]; // null = last day

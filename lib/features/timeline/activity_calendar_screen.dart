@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../services/storage/entities/flow_entity.dart';
 import '../../services/storage/entities/photo_entity.dart';
-import '../../services/storage/entities/settings_entity.dart';
 import '../../services/storage/entities/workout_log_entity.dart';
 import '../../state/providers.dart';
 import 'activity_calendar_data.dart';
@@ -64,12 +64,16 @@ class _ActivityCalendarScreenState
 
   @override
   Widget build(BuildContext context) {
-    final photos =
-        ref.watch(photosProvider).valueOrNull ?? const <PhotoEntity>[];
-    final workoutLogs =
-        ref.watch(workoutLogsProvider).valueOrNull ??
-        const <WorkoutLogEntity>[];
-    final settings = ref.watch(settingsProvider).valueOrNull;
+    // Like the Timeline's progress ring, the calendar describes the
+    // displayed Flow: its schedule, its range, its own activity.
+    final flowsLoaded = ref.watch(flowsProvider).hasValue;
+    final flow = ref.watch(displayedFlowProvider);
+    final photos = (ref.watch(photosProvider).valueOrNull ?? const [])
+        .where((p) => p.flowId == flow?.id)
+        .toList();
+    final workoutLogs = (ref.watch(workoutLogsProvider).valueOrNull ?? const [])
+        .where((w) => w.flowId == flow?.id)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -79,7 +83,7 @@ class _ActivityCalendarScreenState
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text('Activity', style: AppTextStyles.stepTitle),
       ),
-      body: settings == null
+      body: !flowsLoaded
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
@@ -122,7 +126,7 @@ class _ActivityCalendarScreenState
                               month: _displayedMonth,
                               photos: photos,
                               workoutLogs: workoutLogs,
-                              settings: settings,
+                              flow: flow,
                             ),
                             const SizedBox(height: AppSpacing.screenH),
                             const _Legend(),
@@ -296,13 +300,15 @@ class _CalendarGrid extends StatelessWidget {
   final DateTime month;
   final List<PhotoEntity> photos;
   final List<WorkoutLogEntity> workoutLogs;
-  final SettingsEntity settings;
+
+  /// Null only before the user has any Flow — then nothing is scheduled.
+  final FlowEntity? flow;
 
   const _CalendarGrid({
     required this.month,
     required this.photos,
     required this.workoutLogs,
-    required this.settings,
+    required this.flow,
   });
 
   @override
@@ -339,12 +345,7 @@ class _CalendarGrid extends StatelessWidget {
         )
         .toSet();
 
-    final trackingStartedAt = resolveTrackingStart(
-      trackingStartedAt: settings.trackingStartedAt,
-      workoutDays: workoutDays,
-      photoDays: photoDays,
-      today: today,
-    );
+    final trackingStartedAt = flow?.startDate ?? today;
 
     return Column(
       children: [
@@ -384,8 +385,9 @@ class _CalendarGrid extends StatelessWidget {
               day: day,
               today: today,
               trackingStartedAt: trackingStartedAt,
-              gymScheduled: settings.gymWeekdays[weekdayIndex],
-              photoScheduled: settings.photoWeekdays[weekdayIndex],
+              trackingEndsAt: flow?.endDate,
+              gymScheduled: flow?.gymWeekdays[weekdayIndex] ?? false,
+              photoScheduled: flow?.photoWeekdays[weekdayIndex] ?? false,
               hasWorkout: workoutDays.contains(day),
               hasPhoto: photoDays.contains(day),
             );

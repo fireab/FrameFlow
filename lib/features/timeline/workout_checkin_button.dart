@@ -46,12 +46,17 @@ class WorkoutCheckinButton extends ConsumerWidget {
           icon: Icons.fitness_center,
           iconColor: AppColors.accent,
           background: AppColors.panel,
-          onTap: () {
-            notifier.logWorkout();
+          onTap: () async {
+            final logged = await notifier.logWorkout();
+            if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Workout logged'),
-                duration: Duration(seconds: 1),
+              SnackBar(
+                content: Text(
+                  logged
+                      ? 'Workout logged'
+                      : "You don't have an active Flow right now.",
+                ),
+                duration: Duration(seconds: logged ? 1 : 2),
               ),
             );
           },
