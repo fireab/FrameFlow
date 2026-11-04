@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../../core/errors/app_exceptions.dart';
 import '../crypto/crypto_service.dart';
 import '../crypto/secure_key_store.dart';
+import '../storage/repositories/flow_repository.dart';
 import '../storage/repositories/photo_repository.dart';
 import '../storage/repositories/settings_repository.dart';
 import '../storage/repositories/weight_entry_repository.dart';
@@ -25,6 +26,7 @@ class BackupService {
   final PhotoRepository _photoRepository;
   final WorkoutLogRepository _workoutLogRepository;
   final WeightEntryRepository _weightEntryRepository;
+  final FlowRepository _flowRepository;
 
   /// Serializes overlapping calls instead of letting them race. Multiple
   /// triggers (a photo sync batch, a milestone unlock, a deferred
@@ -51,13 +53,15 @@ class BackupService {
     required PhotoRepository photoRepository,
     required WorkoutLogRepository workoutLogRepository,
     required WeightEntryRepository weightEntryRepository,
+    required FlowRepository flowRepository,
   }) : _telegramApi = telegramApi,
        _keyStore = keyStore,
        _crypto = crypto,
        _settingsRepository = settingsRepository,
        _photoRepository = photoRepository,
        _workoutLogRepository = workoutLogRepository,
-       _weightEntryRepository = weightEntryRepository;
+       _weightEntryRepository = weightEntryRepository,
+       _flowRepository = flowRepository;
 
   /// Called once per sync batch that had at least one successful upload
   /// (not per-photo, to avoid re-pinning on every item in a multi-photo
@@ -70,6 +74,7 @@ class BackupService {
     final settings = _settingsRepository.getOrCreate();
     final payload = BackupPayload(
       settings: SettingsBackupItem.fromEntity(settings),
+      flows: _flowRepository.getAll().map(FlowBackupItem.fromEntity).toList(),
       photos: _photoRepository
           .getAllForBackup()
           .map(PhotoBackupItem.fromEntity)
@@ -174,11 +179,18 @@ class BackupService {
       ..lastBackupMessageId = pinned.messageId
       ..lastBackupAt = DateTime.now();
     await _settingsRepository.replaceForRestore(restoredSettings);
+    // Restored Flows get fresh ids on this device; re-link photos and
+    // check-ins through the old → new mapping. A version-1 backup has no
+    // Flows — everything stays untagged and `LegacyPlanMigration` turns
+    // the restored plan into a first Flow afterwards.
+    final flowIdMap = await _flowRepository.restoreAll({
+      for (final flow in payload.flows) flow.id: flow.toEntity(),
+    });
     await _photoRepository.restoreAll(
-      payload.photos.map((p) => p.toEntity()).toList(),
+      payload.photos.map((p) => p.toEntity(flowIdMap)).toList(),
     );
     await _workoutLogRepository.restoreAll(
-      payload.workoutLogs.map((w) => w.toEntity()).toList(),
+      payload.workoutLogs.map((w) => w.toEntity(flowIdMap)).toList(),
     );
     await _weightEntryRepository.restoreAll(
       payload.weightEntries.map((w) => w.toEntity()).toList(),

@@ -111,6 +111,7 @@ Future<void> setupServiceLocator() async {
       photoRepository: getIt<PhotoRepository>(),
       workoutLogRepository: getIt<WorkoutLogRepository>(),
       weightEntryRepository: getIt<WeightEntryRepository>(),
+      flowRepository: getIt<FlowRepository>(),
     ),
   );
 

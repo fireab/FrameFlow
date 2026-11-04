@@ -1,3 +1,4 @@
+import '../storage/entities/flow_entity.dart';
 import '../storage/entities/photo_entity.dart';
 import '../storage/entities/settings_entity.dart';
 import '../storage/entities/weight_entry_entity.dart';
@@ -9,20 +10,27 @@ import '../storage/entities/workout_log_entity.dart';
 /// never round-tripped through the backup file itself.
 class BackupPayload {
   final SettingsBackupItem settings;
+
+  /// Empty in a version-1 backup (taken before Flows existed); restore
+  /// then converts the plan in [settings] into a first Flow.
+  final List<FlowBackupItem> flows;
   final List<PhotoBackupItem> photos;
   final List<WorkoutLogBackupItem> workoutLogs;
   final List<WeightEntryBackupItem> weightEntries;
 
   const BackupPayload({
     required this.settings,
+    this.flows = const [],
     required this.photos,
     required this.workoutLogs,
     required this.weightEntries,
   });
 
   Map<String, dynamic> toJson() => {
-    'formatVersion': 1,
+    // 2 = adds Flows, plus `flowId` on photos and workout check-ins.
+    'formatVersion': 2,
     'settings': settings.toJson(),
+    'flows': flows.map((f) => f.toJson()).toList(),
     'photos': photos.map((p) => p.toJson()).toList(),
     'workoutLogs': workoutLogs.map((w) => w.toJson()).toList(),
     'weightEntries': weightEntries.map((w) => w.toJson()).toList(),
@@ -32,6 +40,10 @@ class BackupPayload {
     settings: SettingsBackupItem.fromJson(
       json['settings'] as Map<String, dynamic>,
     ),
+    flows: (json['flows'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(FlowBackupItem.fromJson)
+        .toList(),
     photos: (json['photos'] as List)
         .cast<Map<String, dynamic>>()
         .map(PhotoBackupItem.fromJson)
@@ -174,6 +186,9 @@ class PhotoBackupItem {
   final int? milestoneThresholdSnapshot;
   final int notificationId;
 
+  /// [FlowBackupItem.id] of the photo's Flow; 0 in a version-1 backup.
+  final int flowId;
+
   const PhotoBackupItem({
     this.remoteFileId,
     this.remoteFileUniqueId,
@@ -185,6 +200,7 @@ class PhotoBackupItem {
     required this.lockRuleTypeSnapshot,
     this.milestoneThresholdSnapshot,
     required this.notificationId,
+    this.flowId = 0,
   });
 
   factory PhotoBackupItem.fromEntity(PhotoEntity e) => PhotoBackupItem(
@@ -198,9 +214,12 @@ class PhotoBackupItem {
     lockRuleTypeSnapshot: e.lockRuleTypeSnapshot,
     milestoneThresholdSnapshot: e.milestoneThresholdSnapshot,
     notificationId: e.notificationId,
+    flowId: e.flowId,
   );
 
-  PhotoEntity toEntity() => PhotoEntity(
+  /// [flowIdMap] maps backed-up Flow ids to the ids the restored Flows got
+  /// on this device.
+  PhotoEntity toEntity([Map<int, int> flowIdMap = const {}]) => PhotoEntity(
     remoteFileId: remoteFileId,
     remoteFileUniqueId: remoteFileUniqueId,
     remoteMessageId: remoteMessageId,
@@ -211,6 +230,7 @@ class PhotoBackupItem {
     lockRuleTypeSnapshot: lockRuleTypeSnapshot,
     milestoneThresholdSnapshot: milestoneThresholdSnapshot,
     notificationId: notificationId,
+    flowId: flowIdMap[flowId] ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -224,6 +244,7 @@ class PhotoBackupItem {
     'lockRuleTypeSnapshot': lockRuleTypeSnapshot,
     'milestoneThresholdSnapshot': milestoneThresholdSnapshot,
     'notificationId': notificationId,
+    'flowId': flowId,
   };
 
   factory PhotoBackupItem.fromJson(Map<String, dynamic> json) =>
@@ -240,6 +261,7 @@ class PhotoBackupItem {
         lockRuleTypeSnapshot: json['lockRuleTypeSnapshot'] as String,
         milestoneThresholdSnapshot: json['milestoneThresholdSnapshot'] as int?,
         notificationId: json['notificationId'] as int,
+        flowId: json['flowId'] as int? ?? 0,
       );
 }
 
@@ -247,24 +269,162 @@ class WorkoutLogBackupItem {
   final DateTime loggedAt;
   final String source;
 
-  const WorkoutLogBackupItem({required this.loggedAt, required this.source});
+  /// [FlowBackupItem.id] of the check-in's Flow; 0 in a version-1 backup.
+  final int flowId;
+
+  const WorkoutLogBackupItem({
+    required this.loggedAt,
+    required this.source,
+    this.flowId = 0,
+  });
 
   factory WorkoutLogBackupItem.fromEntity(WorkoutLogEntity e) =>
-      WorkoutLogBackupItem(loggedAt: e.loggedAt, source: e.source);
+      WorkoutLogBackupItem(
+        loggedAt: e.loggedAt,
+        source: e.source,
+        flowId: e.flowId,
+      );
 
-  WorkoutLogEntity toEntity() =>
-      WorkoutLogEntity(loggedAt: loggedAt, source: source);
+  /// See [PhotoBackupItem.toEntity] for [flowIdMap].
+  WorkoutLogEntity toEntity([Map<int, int> flowIdMap = const {}]) =>
+      WorkoutLogEntity(
+        loggedAt: loggedAt,
+        source: source,
+        flowId: flowIdMap[flowId] ?? 0,
+      );
 
   Map<String, dynamic> toJson() => {
     'loggedAt': loggedAt.toIso8601String(),
     'source': source,
+    'flowId': flowId,
   };
 
   factory WorkoutLogBackupItem.fromJson(Map<String, dynamic> json) =>
       WorkoutLogBackupItem(
         loggedAt: DateTime.parse(json['loggedAt'] as String),
         source: json['source'] as String,
+        flowId: json['flowId'] as int? ?? 0,
       );
+}
+
+/// One Flow. [id] is its id on the device that took the backup — only
+/// used to re-link photos and check-ins on restore, where the Flow gets a
+/// fresh id of its own.
+class FlowBackupItem {
+  final int id;
+  final String name;
+  final String purpose;
+  final String? expectedResult;
+  final DateTime startDate;
+  final DateTime? endDate;
+  final List<int> revealDayKeys;
+  final int gymWeekdaysMask;
+  final int gymTimeMinutesOfDay;
+  final int photoWeekdaysMask;
+  final int photoTimeMinutesOfDay;
+  final int maxPhotosPerDay;
+  final DateTime? stoppedAt;
+  final String? stopReason;
+  final DateTime? archivedAt;
+  final DateTime createdAt;
+
+  const FlowBackupItem({
+    required this.id,
+    required this.name,
+    required this.purpose,
+    this.expectedResult,
+    required this.startDate,
+    this.endDate,
+    required this.revealDayKeys,
+    required this.gymWeekdaysMask,
+    required this.gymTimeMinutesOfDay,
+    required this.photoWeekdaysMask,
+    required this.photoTimeMinutesOfDay,
+    required this.maxPhotosPerDay,
+    this.stoppedAt,
+    this.stopReason,
+    this.archivedAt,
+    required this.createdAt,
+  });
+
+  factory FlowBackupItem.fromEntity(FlowEntity e) => FlowBackupItem(
+    id: e.id,
+    name: e.name,
+    purpose: e.purpose,
+    expectedResult: e.expectedResult,
+    startDate: e.startDate,
+    endDate: e.endDate,
+    revealDayKeys: List.of(e.revealDayKeys),
+    gymWeekdaysMask: e.gymWeekdaysMask,
+    gymTimeMinutesOfDay: e.gymTimeMinutesOfDay,
+    photoWeekdaysMask: e.photoWeekdaysMask,
+    photoTimeMinutesOfDay: e.photoTimeMinutesOfDay,
+    maxPhotosPerDay: e.maxPhotosPerDay,
+    stoppedAt: e.stoppedAt,
+    stopReason: e.stopReason,
+    archivedAt: e.archivedAt,
+    createdAt: e.createdAt,
+  );
+
+  /// A new row (id 0) — ObjectBox assigns the restored Flow its own id.
+  FlowEntity toEntity() => FlowEntity(
+    name: name,
+    purpose: purpose,
+    expectedResult: expectedResult,
+    startDate: startDate,
+    endDate: endDate,
+    revealDayKeys: List.of(revealDayKeys),
+    gymWeekdaysMask: gymWeekdaysMask,
+    gymTimeMinutesOfDay: gymTimeMinutesOfDay,
+    photoWeekdaysMask: photoWeekdaysMask,
+    photoTimeMinutesOfDay: photoTimeMinutesOfDay,
+    maxPhotosPerDay: maxPhotosPerDay,
+    stoppedAt: stoppedAt,
+    stopReason: stopReason,
+    archivedAt: archivedAt,
+    createdAt: createdAt,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'purpose': purpose,
+    'expectedResult': expectedResult,
+    'startDate': startDate.toIso8601String(),
+    'endDate': endDate?.toIso8601String(),
+    'revealDayKeys': revealDayKeys,
+    'gymWeekdaysMask': gymWeekdaysMask,
+    'gymTimeMinutesOfDay': gymTimeMinutesOfDay,
+    'photoWeekdaysMask': photoWeekdaysMask,
+    'photoTimeMinutesOfDay': photoTimeMinutesOfDay,
+    'maxPhotosPerDay': maxPhotosPerDay,
+    'stoppedAt': stoppedAt?.toIso8601String(),
+    'stopReason': stopReason,
+    'archivedAt': archivedAt?.toIso8601String(),
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  static DateTime? _date(Object? v) =>
+      v == null ? null : DateTime.parse(v as String);
+
+  factory FlowBackupItem.fromJson(Map<String, dynamic> json) => FlowBackupItem(
+    id: json['id'] as int,
+    name: json['name'] as String,
+    purpose: json['purpose'] as String? ?? '',
+    expectedResult: json['expectedResult'] as String?,
+    startDate: DateTime.parse(json['startDate'] as String),
+    endDate: _date(json['endDate']),
+    revealDayKeys: (json['revealDayKeys'] as List? ?? const []).cast<int>(),
+    gymWeekdaysMask: json['gymWeekdaysMask'] as int,
+    gymTimeMinutesOfDay: json['gymTimeMinutesOfDay'] as int,
+    photoWeekdaysMask: json['photoWeekdaysMask'] as int,
+    photoTimeMinutesOfDay: json['photoTimeMinutesOfDay'] as int,
+    maxPhotosPerDay: json['maxPhotosPerDay'] as int? ?? 1,
+    stoppedAt: _date(json['stoppedAt']),
+    stopReason: json['stopReason'] as String?,
+    archivedAt: _date(json['archivedAt']),
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 }
 
 class WeightEntryBackupItem {

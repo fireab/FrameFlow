@@ -38,6 +38,17 @@ class FlowRepository {
     return all.isEmpty ? null : all.last;
   }
 
+  /// Fresh-install restore: replaces every Flow with the backed-up ones,
+  /// given keyed by their id in the backup, and returns backup id → new
+  /// id for re-linking photos and check-ins.
+  Future<Map<int, int>> restoreAll(Map<int, FlowEntity> byBackupId) async {
+    _box.removeAll();
+    return {
+      for (final entry in byBackupId.entries)
+        entry.key: _box.put(entry.value..id = 0),
+    };
+  }
+
   Stream<List<FlowEntity>> watchAll() {
     return _box
         .query()
