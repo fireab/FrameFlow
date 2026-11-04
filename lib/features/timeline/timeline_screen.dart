@@ -7,6 +7,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../state/app_state.dart';
 import '../../state/providers.dart';
+import '../flows/flow_header_card.dart';
 import '../weight/weight_tracker_entry_button.dart';
 import 'activity_calendar_data.dart';
 import 'activity_calendar_screen.dart';
@@ -60,19 +61,23 @@ class TimelineScreen extends ConsumerWidget {
     final view = ref.watch(appNotifierProvider.select((s) => s.timelineView));
     final notifier = ref.read(appNotifierProvider.notifier);
 
-    final photos = photosAsync.valueOrNull ?? const [];
-    final workoutLogs = workoutLogsAsync.valueOrNull ?? const [];
+    // The Timeline shows one Flow — the current one, else the latest.
+    // Past Flows' photos live under Flow details → its photos.
+    final photos = (photosAsync.valueOrNull ?? const [])
+        .where((p) => p.flowId == flow?.id)
+        .toList();
+    final workoutLogs = (workoutLogsAsync.valueOrNull ?? const [])
+        .where((w) => w.flowId == flow?.id)
+        .toList();
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     // The ring describes the displayed Flow only — its schedule, its range,
     // its own check-ins and photos.
     final workoutDays = workoutLogs
-        .where((w) => w.flowId == flow?.id)
         .map((w) => DateTime(w.loggedAt.year, w.loggedAt.month, w.loggedAt.day))
         .toSet();
     final photoDays = photos
-        .where((p) => p.flowId == flow?.id)
         .map(
           (p) =>
               DateTime(p.capturedAt.year, p.capturedAt.month, p.capturedAt.day),
@@ -108,6 +113,8 @@ class TimelineScreen extends ConsumerWidget {
                   color: AppColors.inkFaint,
                 ),
               ),
+              const SizedBox(height: AppSpacing.base),
+              const FlowHeaderCard(),
               const SizedBox(height: AppSpacing.base),
               const Row(
                 children: [

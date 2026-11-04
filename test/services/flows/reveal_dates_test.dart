@@ -175,4 +175,45 @@ void main() {
     expect(dayKey(d(2026, 11, 4)), 20261104);
     expect(dayFromKey(20261104), d(2026, 11, 4));
   });
+
+  group('revealsAfterExtendingEnd', () {
+    final reveals = [d(2026, 1, 30), d(2026, 3, 1), d(2026, 3, 31)];
+
+    test(
+      'keeps the old end as a reveal when the new end is 2+ weeks later',
+      () {
+        final updated = revealsAfterExtendingEnd(
+          reveals: reveals,
+          oldEnd: d(2026, 3, 31),
+          newEnd: d(2026, 4, 30),
+        );
+        expect(updated, [...reveals, d(2026, 4, 30)]);
+        expect(
+          validateRevealDates(d(2026, 1, 1), d(2026, 4, 30), updated),
+          isNull,
+        );
+      },
+    );
+
+    test('replaces the old end when the new end is under 2 weeks later', () {
+      final updated = revealsAfterExtendingEnd(
+        reveals: reveals,
+        oldEnd: d(2026, 3, 31),
+        newEnd: d(2026, 4, 5),
+      );
+      expect(updated, [d(2026, 1, 30), d(2026, 3, 1), d(2026, 4, 5)]);
+      expect(
+        validateRevealDates(d(2026, 1, 1), d(2026, 4, 5), updated),
+        isNull,
+      );
+    });
+  });
+
+  test('revealsWithAdded inserts in date order', () {
+    expect(revealsWithAdded([d(2026, 1, 30), d(2026, 3, 31)], d(2026, 3, 1)), [
+      d(2026, 1, 30),
+      d(2026, 3, 1),
+      d(2026, 3, 31),
+    ]);
+  });
 }

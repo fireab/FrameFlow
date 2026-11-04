@@ -15,6 +15,8 @@ class FlowRepository {
 
   FlowEntity? getById(int id) => _box.get(id);
 
+  bool remove(int id) => _box.remove(id);
+
   int count() => _box.count();
 
   List<FlowEntity> getAll() =>

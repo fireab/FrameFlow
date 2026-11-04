@@ -120,3 +120,23 @@ DateTime unlockDateForCapture({
   }
   return addDays(end, 1);
 }
+
+/// Reveal dates after the end date moves from [oldEnd] to a later
+/// [newEnd]. The old end date stays as a reveal when there are at least
+/// [revealPeriodDays] between it and the new end; otherwise it's replaced
+/// by the new end, so reveals never end up closer than the rules allow.
+List<DateTime> revealsAfterExtendingEnd({
+  required List<DateTime> reveals,
+  required DateTime oldEnd,
+  required DateTime newEnd,
+}) {
+  final kept = reveals.where((r) => daysBetween(r, oldEnd) > 0).toList();
+  if (daysBetween(oldEnd, newEnd) >= revealPeriodDays) {
+    kept.add(dateOnly(oldEnd));
+  }
+  return [...kept, dateOnly(newEnd)];
+}
+
+/// [reveals] with [day] added in date order.
+List<DateTime> revealsWithAdded(List<DateTime> reveals, DateTime day) =>
+    [...reveals, dateOnly(day)]..sort((a, b) => a.compareTo(b));

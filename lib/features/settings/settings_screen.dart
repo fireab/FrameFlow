@@ -4,15 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../core/utils/schedule_summary.dart';
-import '../../state/app_state.dart';
 import '../../state/providers.dart';
-import '../schedule/gym_schedule_editor.dart';
-import '../schedule/lock_rule_editor.dart';
-import '../schedule/photo_schedule_editor.dart';
+import '../flows/flow_labels.dart';
+import '../flows/flows_list_screen.dart';
 import 'app_lock_section.dart';
 import 'disconnect_section.dart';
-import 'expandable_setting_row.dart';
 import 'profile_row.dart';
 import 'sync_status_section.dart';
 
@@ -21,8 +17,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(appNotifierProvider);
-    final notifier = ref.read(appNotifierProvider.notifier);
+    final current = ref.watch(currentFlowProvider);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 40),
@@ -33,34 +28,14 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.screenH),
           const ProfileRow(),
           const _StaticRow(label: 'Telegram', value: 'Connected'),
-          ExpandableSettingRow(
-            title: 'Gym schedule',
-            summary: gymSummary(state.gymWeekdays, state.gymTimeMinutesOfDay),
-            expanded: state.settingsExpanded == SettingsSection.gym,
-            onTap: notifier.toggleGymExpand,
-            child: const GymScheduleEditor(),
-          ),
-          ExpandableSettingRow(
-            title: 'Photo schedule',
-            summary: photoSummary(
-              state.photoWeekdays,
-              state.photoTimeMinutesOfDay,
-            ),
-            expanded: state.settingsExpanded == SettingsSection.photo,
-            onTap: notifier.togglePhotoExpand,
-            child: const PhotoScheduleEditor(),
-          ),
-          ExpandableSettingRow(
-            title: 'Time-lock rule',
-            summary: lockSummary(
-              lockRuleType: state.lockRuleType,
-              lockDays: state.lockRuleFixedDurationDays,
-              lockDatePresetIndex: state.lockRuleFixedDayOfMonthPresetIndex,
-              lockMilestone: state.lockRuleMilestoneThreshold,
-            ),
-            expanded: state.settingsExpanded == SettingsSection.lock,
-            onTap: notifier.toggleLockExpand,
-            child: const LockRuleEditor(),
+          // Schedules and reveal dates belong to a Flow now — edited on
+          // its details screen rather than here.
+          _StaticRow(
+            label: 'Your Flows',
+            value: current == null
+                ? 'No active Flow'
+                : '${current.name} · ${flowProgressText(current, DateTime.now())}',
+            onTap: () => FlowsListScreen.open(context),
           ),
           const AppLockSection(),
           const SizedBox(height: AppSpacing.xxl),
@@ -75,11 +50,12 @@ class SettingsScreen extends ConsumerWidget {
 class _StaticRow extends StatelessWidget {
   final String label;
   final String value;
-  const _StaticRow({required this.label, required this.value});
+  final VoidCallback? onTap;
+  const _StaticRow({required this.label, required this.value, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.hairline)),
@@ -106,5 +82,12 @@ class _StaticRow extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null
+        ? row
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: row,
+          );
   }
 }

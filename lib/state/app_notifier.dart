@@ -11,11 +11,14 @@ import '../services/backup/backup_service.dart';
 import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
+import '../services/flows/flow_service.dart';
 import '../services/flows/flow_status.dart';
+import '../services/flows/reveal_dates.dart';
 import '../services/flows/legacy_plan_migration.dart';
 import '../services/lock/app_lock_service.dart';
 import '../services/lock/unlock_rule_engine.dart';
 import '../services/notifications/notification_service.dart';
+import '../services/storage/entities/flow_entity.dart';
 import '../services/storage/entities/photo_entity.dart';
 import '../services/storage/entities/settings_entity.dart';
 import '../services/storage/repositories/flow_repository.dart';
@@ -27,6 +30,7 @@ import '../services/sync/connectivity_monitor.dart';
 import '../services/sync/sync_queue.dart';
 import '../services/telegram/telegram_api.dart';
 import 'app_state.dart';
+import 'flow_draft.dart';
 
 enum ManualSyncResult { offline, synced }
 
@@ -56,6 +60,7 @@ class AppNotifier extends Notifier<AppState> {
   CaptureFlowService get _captureFlowService => getIt<CaptureFlowService>();
   LegacyPlanMigration get _legacyPlanMigration => getIt<LegacyPlanMigration>();
   FlowRepository get _flowRepository => getIt<FlowRepository>();
+  FlowService get _flowService => getIt<FlowService>();
 
   @override
   AppState build() {
@@ -410,19 +415,6 @@ class AppNotifier extends Notifier<AppState> {
       ..lockRuleMilestoneThreshold = state.lockRuleMilestoneThreshold
       ..appLockGracePeriodMinutes = state.appLockGracePeriodMinutes;
     await _settingsRepository.save(settings);
-    // Until schedules are edited on the Flow itself, the Settings schedule
-    // editors write through to the current Flow, which is what capture,
-    // the progress ring and reminders actually follow.
-    final flow = _flowRepository.getCurrent(DateTime.now());
-    if (flow != null) {
-      flow
-        ..gymWeekdaysMask = settings.gymWeekdaysMask
-        ..gymTimeMinutesOfDay = settings.gymTimeMinutesOfDay
-        ..photoWeekdaysMask = settings.photoWeekdaysMask
-        ..photoTimeMinutesOfDay = settings.photoTimeMinutesOfDay
-        ..maxPhotosPerDay = settings.maxPhotosPerDay;
-      await _flowRepository.update(flow);
-    }
     // Every settings edit (schedule, lock rule, app-lock grace period) is
     // backed-up data too — without this, editing your gym schedule and
     // nothing else wouldn't show up as "pending" anywhere, and wouldn't
@@ -462,11 +454,84 @@ class AppNotifier extends Notifier<AppState> {
       ..isOnboarded = true
       ..trackingStartedAt = DateTime.now();
     await _settingsRepository.save(settings);
-    // Until the create-a-Flow step replaces "Set your rhythm" in
-    // onboarding, the rhythm just chosen becomes the user's first Flow.
+    // The first Flow was created in the onboarding wizard; this only ties
+    // any stray untagged rows to it.
     await _legacyPlanMigration.run();
     await _rescheduleNotifications();
     state = state.copyWith(screen: AppScreen.main, tab: MainTab.timeline);
+  }
+
+  // ---- Flows -------------------------------------------------------------------
+
+  /// Saves a Flow from the create-a-Flow wizard. Only one Flow can be
+  /// Active or Upcoming at a time — the UI only offers "Start a new Flow"
+  /// when there is none, so this refuses rather than guessing which wins.
+  ///
+  /// [replaceCurrent] is for onboarding only: going back from the PIN step
+  /// and through the wizard again replaces the Flow created moments
+  /// earlier, which can't have any photos yet.
+  Future<void> createFlow(
+    FlowDraft draft, {
+    bool replaceCurrent = false,
+  }) async {
+    final current = _flowRepository.getCurrent(DateTime.now());
+    if (current != null) {
+      if (!replaceCurrent ||
+          _photoRepository.getByFlow(current.id).isNotEmpty) {
+        throw StateError('Another Flow is still active or upcoming.');
+      }
+      _flowRepository.remove(current.id);
+    }
+    await _flowRepository.insert(draft.toEntity());
+    await _afterFlowChange();
+  }
+
+  /// Gives a Flow converted from the pre-Flows plan its end date and
+  /// reveal dates. From then on its new photos unlock on reveal dates,
+  /// and no older photo of it stays locked past its completion.
+  Future<void> finishConvertedFlowSetup(
+    FlowEntity flow,
+    DateTime end,
+    List<DateTime> reveals,
+  ) async {
+    flow
+      ..endDate = dateOnly(end)
+      ..revealDayKeys = reveals.map(dayKey).toList();
+    await _flowRepository.update(flow);
+    await _flowService.capUnlocksAtCompletion(flow);
+    await _afterFlowChange();
+  }
+
+  /// Stops [flow] early — a reason is required (the service enforces it).
+  /// Its still-locked photos unlock, and their pending alerts are dropped.
+  Future<void> stopFlow(FlowEntity flow, String reason) async {
+    final unlockedAlertIds = await _flowService.stopFlow(flow, reason);
+    for (final id in unlockedAlertIds) {
+      await _notificationService.cancelUnlockAlert(id);
+    }
+    await _afterFlowChange();
+  }
+
+  Future<void> archiveFlow(FlowEntity flow) async {
+    await _flowService.archive(flow);
+    _markBackupDirty();
+  }
+
+  Future<void> unarchiveFlow(FlowEntity flow) async {
+    await _flowService.unarchive(flow);
+    _markBackupDirty();
+  }
+
+  /// Saves edits made on the Flow details screen.
+  Future<void> updateFlow(FlowEntity flow) async {
+    await _flowRepository.update(flow);
+    await _flowService.capUnlocksAtCompletion(flow);
+    await _afterFlowChange();
+  }
+
+  Future<void> _afterFlowChange() async {
+    _markBackupDirty();
+    await _rescheduleNotifications();
   }
 
   // ---- Onboarding: PIN setup -------------------------------------------

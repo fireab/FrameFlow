@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/capture_availability.dart';
+import '../../core/widgets/primary_button.dart';
 import '../../services/camera/capture_service.dart';
 import '../../state/app_state.dart';
 import '../../state/providers.dart';
+import '../flows/flow_setup_screens.dart';
 import 'capture_busy_overlay.dart';
 import 'capture_done_overlay.dart';
 import 'capture_preview_overlay.dart';
@@ -280,42 +282,54 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                 },
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              color: AppColors.background,
-              alignment: Alignment.center,
-              child: Opacity(
-                opacity: shutterDimmed ? 0.5 : 1,
-                child: GestureDetector(
-                  // Always tappable, even while dimmed — `_onShutterTap`
-                  // shows a message explaining why when blocked, rather
-                  // than the tap just silently doing nothing.
-                  onTap: _onShutterTap,
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.accent, width: 4),
-                    ),
-                    alignment: Alignment.center,
-                    // Shrinks to a rounded square while counting down — the
-                    // usual "tap to stop" cue.
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: countingDown ? 28 : 56,
-                      height: countingDown ? 28 : 56,
+            // No Flow to take photos for — offer to start one instead of a
+            // shutter that could only ever say no.
+            if (flowsLoaded && currentFlow == null)
+              Container(
+                padding: const EdgeInsets.fromLTRB(24, 22, 24, 26),
+                color: AppColors.background,
+                child: PrimaryButton(
+                  label: 'Start a new Flow',
+                  onPressed: () => CreateFlowScreen.open(context),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 26),
+                color: AppColors.background,
+                alignment: Alignment.center,
+                child: Opacity(
+                  opacity: shutterDimmed ? 0.5 : 1,
+                  child: GestureDetector(
+                    // Always tappable, even while dimmed — `_onShutterTap`
+                    // shows a message explaining why when blocked, rather
+                    // than the tap just silently doing nothing.
+                    onTap: _onShutterTap,
+                    child: Container(
+                      width: 72,
+                      height: 72,
                       decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        borderRadius: BorderRadius.circular(
-                          countingDown ? 6 : 28,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.accent, width: 4),
+                      ),
+                      alignment: Alignment.center,
+                      // Shrinks to a rounded square while counting down — the
+                      // usual "tap to stop" cue.
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: countingDown ? 28 : 56,
+                        height: countingDown ? 28 : 56,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(
+                            countingDown ? 6 : 28,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
         if (_pendingBytes != null)
