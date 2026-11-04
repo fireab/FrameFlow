@@ -135,8 +135,8 @@ confirm) wipes the BYOT secrets **and the App Lock PIN** from
 `AppState` back to `OnboardingStep.welcome`. The PIN is included here
 because disconnecting already throws away the AES key — without it there'd
 be no way to verify a Recovery Code for a "forgot PIN" reset, so a leftover
-PIN would just strand the next person to open the app. It does **not** touch
-ObjectBox — photo metadata, workout logs, weight entries, and settings all
-survive a disconnect. Re-onboarding with the same bot afterward will hit the
-restore-prompt path described above, since the pinned backup is still there
-— and will ask for a fresh PIN again during the rhythm/pin-setup steps.
+PIN would just strand the next person to open the app. It also cancels the
+setup's notifications and closes its **data space** without erasing it —
+see [`16-data-spaces.md`](16-data-spaces.md). Re-onboarding then offers the
+recovery-code prompt: the old code reopens that data, while starting fresh
+creates a new, empty space for a new key.

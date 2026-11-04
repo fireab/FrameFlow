@@ -31,8 +31,11 @@ final GetIt getIt = GetIt.instance;
 /// agnostic on purpose — nothing here assumes a particular UI state
 /// management choice, so the UI layer only ever depends on these
 /// registrations through the abstract shapes each service already exposes.
-Future<void> setupServiceLocator() async {
-  final objectBoxStore = await ObjectBoxStore.open();
+/// [mayAdoptLegacy] — see `ObjectBoxStore.open`.
+Future<void> setupServiceLocator({bool mayAdoptLegacy = true}) async {
+  final objectBoxStore = await ObjectBoxStore.open(
+    mayAdoptLegacy: mayAdoptLegacy,
+  );
   getIt.registerSingleton<ObjectBoxStore>(objectBoxStore);
 
   getIt.registerLazySingleton<SecureKeyStore>(() => SecureKeyStore());

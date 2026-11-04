@@ -38,14 +38,18 @@ class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const OnboardingStepHeader(title: 'Restore your backup'),
+        const OnboardingStepHeader(title: 'Continue an earlier setup?'),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'This chat already has a FrameFlow backup pinned. Enter the Recovery Code you saved during setup to restore your schedule and locked photos.',
+                'Your recovery code is what links you to your data. Enter it to '
+                'continue an earlier setup — from this phone if it still has '
+                'that data, or from the backup pinned in this chat. Without a '
+                'code, start fresh: earlier data stays on this phone, '
+                'untouched, for its own code.',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13.5,
@@ -100,7 +104,7 @@ class _OnboardingRestoreStepState extends ConsumerState<OnboardingRestoreStep> {
                 )
               else ...[
                 PrimaryButton(
-                  label: 'Restore',
+                  label: 'Continue with this code',
                   onPressed: state.restoreRecoveryCodeInput.trim().isEmpty
                       ? null
                       : notifier.submitRestore,

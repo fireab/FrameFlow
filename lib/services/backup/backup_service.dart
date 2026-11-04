@@ -134,16 +134,16 @@ class BackupService {
     await _settingsRepository.save(settings);
   }
 
-  /// Fresh-install path: [botToken]/[chatId] come from a just-completed
-  /// BYOT re-onboarding handshake; [recoveryCode] is what the user re-types
-  /// from wherever they saved it. Throws [NoBackupFoundException] if
-  /// there's genuinely nothing to restore (treat as a new user), or lets
-  /// [WrongRecoveryCodeException] from [CryptoService] propagate if the
-  /// code doesn't match.
-  Future<void> restoreFromPinnedBackup({
+  /// Fresh-install path, step 1: downloads the chat's pinned backup and
+  /// decrypts it with [keyBytes] — the recovery code the user re-typed.
+  /// Writes nothing: the caller first switches to that key's data space,
+  /// then calls [applyRestore]. Throws [NoBackupFoundException] if the
+  /// chat has no pinned backup, or lets [WrongRecoveryCodeException] from
+  /// [CryptoService] propagate if the code doesn't match it.
+  Future<PinnedBackup> fetchPinnedBackup({
     required String botToken,
     required int chatId,
-    required String recoveryCode,
+    required Uint8List keyBytes,
   }) async {
     final chat = await _telegramApi.getChat(botToken: botToken, chatId: chatId);
     final pinned = chat.pinnedMessage;
@@ -159,8 +159,6 @@ class BackupService {
       fileId: document.fileId,
     );
     final downloaded = await _telegramApi.downloadFile(downloadUrl);
-
-    final keyBytes = base64Decode(recoveryCode.trim());
     final jsonBytes = await _crypto.decryptWithExplicitKey(
       downloaded,
       keyBytes,
@@ -168,15 +166,15 @@ class BackupService {
     final payload = BackupPayload.fromJson(
       jsonDecode(utf8.decode(jsonBytes)) as Map<String, dynamic>,
     );
+    return PinnedBackup(payload: payload, messageId: pinned.messageId);
+  }
 
-    // Only persist the secrets once decryption has actually succeeded —
-    // never write a recovery code we haven't verified works.
-    await _keyStore.saveBotToken(botToken);
-    await _keyStore.saveChatId(chatId);
-    await _keyStore.saveAesKey(keyBytes);
-
+  /// Fresh-install path, step 2: replaces this data space's contents with
+  /// [backup]. Must run against the restored key's data space.
+  Future<void> applyRestore(PinnedBackup backup) async {
+    final payload = backup.payload;
     final restoredSettings = payload.settings.toEntity()
-      ..lastBackupMessageId = pinned.messageId
+      ..lastBackupMessageId = backup.messageId
       ..lastBackupAt = DateTime.now();
     await _settingsRepository.replaceForRestore(restoredSettings);
     // Restored Flows get fresh ids on this device; re-link photos and
@@ -196,4 +194,11 @@ class BackupService {
       payload.weightEntries.map((w) => w.toEntity()).toList(),
     );
   }
+}
+
+/// A decrypted pinned backup and the Telegram message it came from.
+class PinnedBackup {
+  final BackupPayload payload;
+  final int messageId;
+  const PinnedBackup({required this.payload, required this.messageId});
 }

@@ -187,6 +187,10 @@ class NotificationService {
     );
   }
 
+  /// Drops every scheduled and shown notification — used when the active
+  /// data space changes (disconnect), so the old setup's reminders stop.
+  Future<void> cancelAll() => _plugin.cancelAll();
+
   Future<void> cancelUnlockAlert(int notificationId) =>
       _plugin.cancel(notificationId);
 

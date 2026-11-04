@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app/app_session.dart';
 import '../app/service_locator.dart';
 import '../core/errors/app_exceptions.dart';
 import '../services/backup/backup_service.dart';
+import '../services/storage/data_spaces.dart';
 import '../services/capture/capture_flow_service.dart';
 import '../services/crypto/crypto_service.dart';
 import '../services/crypto/secure_key_store.dart';
@@ -68,6 +70,10 @@ class AppNotifier extends Notifier<AppState> {
       _toastTimer?.cancel();
       _autoplayTimer?.cancel();
     });
+    // After a data-space switch (`AppSession`), pick up where the previous
+    // notifier left off instead of bootstrapping from scratch.
+    final carried = AppSession.instance.takeCarryOver();
+    if (carried != null) return carried;
     // Notifier.build() must be synchronous; kick the real async bootstrap
     // check off in a microtask rather than blocking construction.
     Future(_bootstrap);
@@ -198,7 +204,11 @@ class AppNotifier extends Notifier<AppState> {
         botToken: state.token,
         chatId: chatId,
       );
-      if (chat.pinnedMessage?.document != null) {
+      // Offer the recovery-code path when the chat has a backup, or when
+      // this phone still holds data from an earlier setup that a code
+      // could reopen (see `DataSpaces`).
+      final spaces = await DataSpaces.forApp();
+      if (chat.pinnedMessage?.document != null || spaces.hasStoredData) {
         state = state.copyWith(onboardingStep: OnboardingStep.restorePrompt);
         return;
       }
@@ -209,6 +219,9 @@ class AppNotifier extends Notifier<AppState> {
     await _startFreshWithNewKey();
   }
 
+  /// A new recovery key means a new, empty data space: switch to it
+  /// before anything is written, so the new setup never sees (or touches)
+  /// an earlier setup's data — that stays on the phone for its own code.
   Future<void> _startFreshWithNewKey() async {
     final chatId = state.discoveredChatId;
     if (chatId == null) return;
@@ -216,11 +229,13 @@ class AppNotifier extends Notifier<AppState> {
     await _keyStore.saveChatId(chatId);
     final key = await _crypto.generateKey();
     await _keyStore.saveAesKey(key);
-    state = state.copyWith(
+    final next = state.copyWith(
       recoveryCode: base64Encode(key),
       recoveryCodeAcknowledged: false,
       onboardingStep: OnboardingStep.recoveryCode,
     );
+    await AppSession.instance.reopenServices();
+    AppSession.instance.rebuildUi(carryOver: next);
   }
 
   // ---- Onboarding: restore path -------------------------------------------
@@ -230,36 +245,77 @@ class AppNotifier extends Notifier<AppState> {
     restoreErrorMessage: null,
   );
 
+  /// The recovery code decides whose data this is:
+  ///
+  /// 1. This phone already has that key's data space → reopen it and
+  ///    continue exactly where it was left (Telegram isn't needed).
+  /// 2. Otherwise decrypt the chat's pinned backup with it. If the phone
+  ///    still has the pre-data-spaces database and its last backup is that
+  ///    very message, it's the same setup → keep the local data (it may
+  ///    hold photos not uploaded yet). Else restore from the backup.
+  /// 3. Neither matches → say so plainly; nothing is written.
   Future<void> submitRestore() async {
     final chatId = state.discoveredChatId;
     if (chatId == null) return;
     state = state.copyWith(restoreInProgress: true, restoreErrorMessage: null);
-    try {
-      await _backupService.restoreFromPinnedBackup(
-        botToken: state.token,
-        chatId: chatId,
-        recoveryCode: state.restoreRecoveryCodeInput,
-      );
-      // The restored backup can be stale relative to the restored workout
-      // log history — e.g. a milestone was met after the last backup ran,
-      // so the backed-up photo still shows as locked. The workout log
-      // count just restored is authoritative, so re-run the milestone
-      // check against it now rather than leaving that photo stuck locked
-      // until the next unrelated workout check-in (SRS FR-7 — once
-      // unlocked, a photo should never appear locked again).
-      await _unlockRuleEngine.reevaluateMilestones();
-      // Backups from before Flows existed carry no Flow — convert the
-      // restored plan the same way an upgraded install is converted.
-      await _legacyPlanMigration.run();
-      final settings = _settingsRepository.getOrCreate();
-      _applySettingsToDraft(settings);
-      await _rescheduleNotifications();
-      state = state.copyWith(screen: AppScreen.main, restoreInProgress: false);
-    } on WrongRecoveryCodeException {
+
+    final keyBytes = _parseRecoveryCode(state.restoreRecoveryCodeInput);
+    if (keyBytes == null) {
       state = state.copyWith(
         restoreInProgress: false,
-        restoreErrorMessage: "That code didn't work — check it and try again.",
+        restoreErrorMessage:
+            "That doesn't look like a recovery code — check it and try again.",
       );
+      return;
+    }
+
+    try {
+      final spaces = await DataSpaces.forApp();
+      final fingerprint = await keyFingerprint(keyBytes);
+
+      if (spaces.hasSpace(fingerprint)) {
+        await _saveSecrets(chatId, keyBytes);
+        await AppSession.instance.reopenServices();
+        await _finishReopenedSpace();
+        return;
+      }
+
+      final PinnedBackup backup;
+      try {
+        backup = await _backupService.fetchPinnedBackup(
+          botToken: state.token,
+          chatId: chatId,
+          keyBytes: keyBytes,
+        );
+      } on WrongRecoveryCodeException {
+        state = state.copyWith(
+          restoreInProgress: false,
+          restoreErrorMessage:
+              "This code doesn't match this phone's data or the latest "
+              'backup in this chat.',
+        );
+        return;
+      } on NoBackupFoundException {
+        state = state.copyWith(
+          restoreInProgress: false,
+          restoreErrorMessage:
+              "There's no data for this code on this phone, and this chat "
+              'has no backup.',
+        );
+        return;
+      }
+
+      await _saveSecrets(chatId, keyBytes);
+      final legacyIsThisSetup =
+          await spaces.legacyLastBackupMessageId() == backup.messageId;
+      if (legacyIsThisSetup) {
+        await spaces.adoptLegacy(fingerprint);
+        await AppSession.instance.reopenServices();
+      } else {
+        await AppSession.instance.reopenServices();
+        await getIt<BackupService>().applyRestore(backup);
+      }
+      await _finishReopenedSpace();
     } catch (e) {
       state = state.copyWith(
         restoreInProgress: false,
@@ -267,6 +323,38 @@ class AppNotifier extends Notifier<AppState> {
             'Restore failed — check your connection and try again.',
       );
     }
+  }
+
+  Uint8List? _parseRecoveryCode(String input) {
+    try {
+      final bytes = base64Decode(input.trim());
+      return bytes.length == 32 ? bytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _saveSecrets(int chatId, Uint8List keyBytes) async {
+    await _keyStore.saveBotToken(state.token);
+    await _keyStore.saveChatId(chatId);
+    await _keyStore.saveAesKey(keyBytes);
+  }
+
+  /// After switching into a reopened or restored data space. Runs against
+  /// the new services (`getIt`), then rebuilds the UI, which bootstraps
+  /// straight into the app.
+  Future<void> _finishReopenedSpace() async {
+    // The restored backup can be stale relative to the restored workout
+    // log history — e.g. a milestone was met after the last backup ran,
+    // so the backed-up photo still shows as locked. The workout log
+    // count just restored is authoritative, so re-run the milestone
+    // check against it now (SRS FR-7 — once unlocked, a photo should
+    // never appear locked again).
+    await getIt<UnlockRuleEngine>().reevaluateMilestones();
+    // Backups from before Flows existed carry no Flow — convert the
+    // restored plan the same way an upgraded install is converted.
+    await getIt<LegacyPlanMigration>().run();
+    AppSession.instance.rebuildUi();
   }
 
   Future<void> declineRestoreAndStartFresh() => _startFreshWithNewKey();
@@ -663,11 +751,18 @@ class AppNotifier extends Notifier<AppState> {
   void cancelDisconnect() =>
       state = state.copyWith(disconnectConfirming: false);
 
+  /// Clears the secrets and closes this setup's data space — nothing in
+  /// it is erased; entering its recovery code later reopens it. Its
+  /// reminders stop, since nothing is running it until then.
   Future<void> confirmDisconnect() async {
+    await _notificationService.cancelAll();
     await _keyStore.clearAll();
-    state = const AppState(
-      screen: AppScreen.onboarding,
-      onboardingStep: OnboardingStep.welcome,
+    await AppSession.instance.reopenServices();
+    AppSession.instance.rebuildUi(
+      carryOver: const AppState(
+        screen: AppScreen.onboarding,
+        onboardingStep: OnboardingStep.welcome,
+      ),
     );
   }
 

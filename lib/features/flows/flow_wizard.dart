@@ -125,6 +125,19 @@ class _FlowWizardState extends State<FlowWizard> {
       } else {
         await widget.onCreate!(_draft);
       }
+    } catch (e) {
+      // Never leave the user tapping a button that silently does nothing.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is StateError
+                  ? e.message
+                  : "Couldn't save your Flow — please try again.",
+            ),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
